@@ -1,3 +1,5 @@
+import { AppIconBadge } from "@/components/app-icon";
+
 type DeleteConfirmPanelProps = {
   title: string;
   description: string;
@@ -20,9 +22,7 @@ export function DeleteConfirmPanel({
   return (
     <div className="rounded-xl border border-red-200 bg-red-50/60 p-4 dark:border-red-900/50 dark:bg-red-950/20">
       <div className="flex items-start gap-3">
-        <span className="text-xl" aria-hidden="true">
-          ⚠️
-        </span>
+        <AppIconBadge name="alert" tone="red" />
         <div>
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {title}

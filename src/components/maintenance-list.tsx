@@ -10,6 +10,7 @@ import {
   updateMaintenanceLogAction,
   type MaintenanceActionState,
 } from "@/app/(app)/maintenance/actions";
+import { AppIconBadge } from "@/components/app-icon";
 import { DeleteConfirmPanel } from "@/components/delete-confirm-panel";
 import { MaintenanceFormFields } from "@/components/maintenance-form-fields";
 import { formatCurrency } from "@/lib/fuel-display";
@@ -345,9 +346,7 @@ export function MaintenanceList({
   if (maintenanceLogs.length === 0) {
     return (
       <section className="app-card-muted border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
-        <span className="text-3xl" aria-hidden="true">
-          🔧
-        </span>
+        <AppIconBadge name="wrench" tone="slate" className="mx-auto" />
         <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
           メンテナンス記録はまだありません
         </h2>
