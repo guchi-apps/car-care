@@ -1,3 +1,4 @@
+import { AppIconBadge } from "@/components/app-icon";
 import type { VehicleRecord } from "@/lib/vehicles";
 import {
   formatDateJa,
@@ -61,9 +62,7 @@ export function VehicleDetails({ vehicle }: VehicleDetailsProps) {
             <p className="mt-1 text-sm app-text-subtle">{subtitle}</p>
           )}
         </div>
-        <span className="shrink-0 text-2xl" aria-hidden="true">
-          🚙
-        </span>
+        <AppIconBadge name="car" tone="emerald" />
       </div>
 
       {details.length > 0 && (

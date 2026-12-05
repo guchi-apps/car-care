@@ -11,6 +11,7 @@ import {
   updateFuelLogAction,
   type FuelActionState,
 } from "@/app/(app)/fuel/actions";
+import { AppIconBadge } from "@/components/app-icon";
 import { DeleteConfirmPanel } from "@/components/delete-confirm-panel";
 import { FuelFormFields } from "@/components/fuel-form-fields";
 import {
@@ -432,9 +433,7 @@ export function FuelList({
   if (fuelLogs.length === 0) {
     return (
       <section className="app-card-muted border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
-        <span className="text-3xl" aria-hidden="true">
-          ⛽
-        </span>
+        <AppIconBadge name="fuel" tone="slate" className="mx-auto" />
         <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
           給油記録はまだありません
         </h2>
