@@ -269,7 +269,7 @@ export function FuelFormFields({
               onClick={handleToggleOdometerEdit}
               className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-medium transition active:scale-[0.97] ${
                 odometerEditing
-                  ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200"
+                  ? "bg-accent/10 text-accent-text dark:bg-accent/20"
                   : "text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
               }`}
               aria-label={odometerEditing ? "オドメーター編集を終了" : "オドメーターを編集"}
@@ -378,7 +378,7 @@ export function FuelFormFields({
             name="isFull"
             checked={isFull}
             onChange={(event) => setIsFull(event.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            className="h-4 w-4 rounded border-slate-300 accent-accent"
           />
           満タン給油（燃費計算に使用）
         </label>
@@ -406,7 +406,7 @@ export function FuelFormFields({
           </h3>
           <p className="mt-1 text-xs text-slate-500">
             登録済み店舗から選ぶか、「地図から選択」で店舗を指定してください。ブランドは
-            <Link href="/settings" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
+            <Link href="/settings" className="font-medium text-accent-text hover:underline">
               設定
             </Link>
             で管理できます。

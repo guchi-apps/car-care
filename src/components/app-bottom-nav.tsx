@@ -46,7 +46,7 @@ function BottomNavItem({
         onClick={() => onNavigate(item.href!)}
         className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium transition active:scale-[0.97] sm:px-2 sm:text-xs ${
           highlighted
-            ? "text-blue-600 dark:text-blue-400"
+            ? "text-accent-text"
             : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
         }`}
         aria-current={active && highlighted ? "page" : undefined}

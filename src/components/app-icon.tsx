@@ -81,7 +81,7 @@ export function AppIcon({ name, className = "h-5 w-5" }: AppIconProps) {
 }
 
 const badgeTones = {
-  blue: "bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300",
+  accent: "bg-accent/10 text-accent-text dark:bg-accent/20",
   amber: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
   violet:
     "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
