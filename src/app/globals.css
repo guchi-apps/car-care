@@ -150,11 +150,11 @@ body {
 }
 
 /*
-  ブランド面（ログイン画面と起動画面の背景）。アイコンの地色と同じ青でそろえている。
+  ブランド面（ログイン画面と起動画面の背景）。アイコンの地色と同じ青灰でそろえている。
   @layer の外に置いているのは、ダークの上書きを確実に効かせるため。
 */
 .app-brand-surface {
-  background: linear-gradient(158deg, #2f66e8 0%, #1a3fae 55%, #0d2a74 100%);
+  background: linear-gradient(158deg, #4a5a72 0%, #354359 55%, #232d3e 100%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -237,7 +237,7 @@ html[data-app-ready] #app-splash {
   inset: 0;
   width: 40%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #5eead4, #7dd3fc);
+  background: #a9c4d0;
   animation: app-splash-slide 1.3s ease-in-out infinite;
 }
 
