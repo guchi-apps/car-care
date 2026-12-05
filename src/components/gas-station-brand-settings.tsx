@@ -331,7 +331,7 @@ function BrandRow({
     <li
       className={`rounded-xl border transition-colors ${
         expanded
-          ? "border-blue-200 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/20"
+          ? "border-accent/30 bg-accent/5 dark:border-accent/40 dark:bg-accent/10"
           : "border-slate-200 dark:border-slate-700"
       }`}
     >

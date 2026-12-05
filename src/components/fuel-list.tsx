@@ -215,7 +215,7 @@ function FuelLogCard({
                 type="checkbox"
                 checked={selected}
                 onChange={onToggleSelect}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700"
+                className="h-4 w-4 rounded border-slate-300 accent-accent dark:border-slate-600 dark:bg-slate-700"
                 aria-label={`${formatDateJa(fuelLog.date)}の記録を選択`}
               />
             </label>

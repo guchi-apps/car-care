@@ -422,7 +422,7 @@ function StationRow({
         expanded
           ? hiddenFromPicker
             ? "border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-900/40"
-            : "border-blue-200 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/20"
+            : "border-accent/30 bg-accent/5 dark:border-accent/40 dark:bg-accent/10"
           : hiddenFromPicker
             ? "border-dashed border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900/30"
             : "border-slate-200 dark:border-slate-700"
@@ -619,7 +619,7 @@ function StationRow({
                 setHiddenFromPicker(nextHidden);
                 void handleHiddenChange(nextHidden);
               }}
-              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="h-4 w-4 rounded border-slate-300 accent-accent"
             />
             登録画面に表示しない
           </label>
