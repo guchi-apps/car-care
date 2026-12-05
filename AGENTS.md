@@ -149,6 +149,17 @@ CI に `rsvg-convert` / `convert` は要らない。
   間違えてもビルドは通り、CSS が出ないだけで無言で崩れる。新しい値を使ったら
   `curl` で `/_next/static/chunks/*.css` を取って、その宣言が出ているかを確かめるのが速い
 
+## iOSアプリ（#294）
+
+`ios/` は本番のWeb版を表示する薄いアプリ（SwiftUI + WKWebView）で、TestFlightの内部テストにだけ配る。
+構成・配布・初期設定は [`ios/README.md`](./ios/README.md)。
+
+- **ログインの戻り先 `carcare://auth-callback` は3か所で一致させる**（`src/lib/native-app.ts`・
+  `ios/CarCare/AppConfig.swift`・Supabase の Redirect URLs）。クエリは付けない
+- **ログイン開始はアプリが `/auth/signin` を横取りして `native=1` を足す。** ログインのリンクを
+  `onClick` や別のパスへ変えると、アプリからログインできなくなる
+- **subpc に Xcode は無い。** Swift を変えたら `ios/scripts/remote-build-check.sh`（Mac mini）でビルドを確かめる
+
 ## 家計簿（Zaim）連携（#26・#141）
 
 給油記録を家計簿の支出として登録する。**car-care は Zaim へ直接書かない。**
