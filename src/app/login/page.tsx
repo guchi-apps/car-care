@@ -71,7 +71,7 @@ export default async function LoginPage({
     <div className="app-brand-surface relative flex min-h-full flex-1 items-center justify-center overflow-hidden py-12">
       {/* 背景の装飾。情報は持たないので読み上げ対象から外す */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-80 -left-48 h-[780px] w-[780px] rounded-full bg-[radial-gradient(circle,rgba(125,211,252,0.30),rgba(125,211,252,0)_66%)] dark:bg-[radial-gradient(circle,rgba(125,211,252,0.14),rgba(125,211,252,0)_66%)]" />
+        <div className="absolute -top-80 -left-48 h-[780px] w-[780px] rounded-full bg-[radial-gradient(circle,rgba(169,196,208,0.22),rgba(169,196,208,0)_66%)] dark:bg-[radial-gradient(circle,rgba(169,196,208,0.10),rgba(169,196,208,0)_66%)]" />
         <svg
           viewBox="0 0 620 620"
           className="absolute -right-28 -bottom-44 h-[620px] w-[620px] opacity-[0.16]"
@@ -95,7 +95,7 @@ export default async function LoginPage({
           <h1 className="text-[34px] leading-tight font-bold text-white lg:text-[52px]">
             Car Care
           </h1>
-          <p className="text-sm text-blue-100 lg:max-w-[30ch] lg:text-[17px] dark:text-slate-300">
+          <p className="text-sm text-slate-200 lg:max-w-[30ch] lg:text-[17px] dark:text-slate-300">
             給油もメンテナンスも費用も、この 1 つで記録する。
           </p>
 
@@ -103,7 +103,7 @@ export default async function LoginPage({
             {features.map(({ short, long, Icon }) => (
               <li
                 key={short}
-                className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs text-blue-100 lg:gap-3 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:text-[15px] dark:text-slate-300"
+                className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs text-slate-200 lg:gap-3 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:text-[15px] dark:text-slate-300"
               >
                 <span className="lg:flex lg:h-8 lg:w-8 lg:items-center lg:justify-center lg:rounded-[10px] lg:border lg:border-white/15 lg:bg-white/10">
                   <Icon className="h-3.5 w-3.5 opacity-90 lg:h-4 lg:w-4" />
@@ -135,7 +135,7 @@ export default async function LoginPage({
           */}
           <a
             href={`/auth/signin?next=${encodeURIComponent(callbackUrl)}`}
-            className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#3570ea] to-[#1f4fd0] text-[15px] font-semibold text-white shadow-lg shadow-blue-900/25 transition hover:from-[#2f66e8] hover:to-[#1b46bd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
+            className="mt-4 flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl bg-[#3f5069] text-[15px] font-semibold text-white shadow-lg shadow-slate-900/25 transition hover:bg-[#35445a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
           >
             <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg bg-white">
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
