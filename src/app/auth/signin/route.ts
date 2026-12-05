@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { oauthRedirectTo } from "@/lib/native-app";
 import { getRequestOrigin, safeNextPath } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,12 +15,15 @@ export async function GET(request: NextRequest) {
   const origin = getRequestOrigin(request);
   const next = safeNextPath(request.nextUrl.searchParams.get("next"));
 
+  // iOSアプリは native=1 を付けて開き、戻り先をアプリで受ける（src/lib/native-app.ts）
+  const native = request.nextUrl.searchParams.get("native") === "1";
+
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      redirectTo: oauthRedirectTo({ origin, next, native }),
       // ここではリダイレクトせず URL だけ受け取り、こちらで 302 を返す。
       skipBrowserRedirect: true,
     },

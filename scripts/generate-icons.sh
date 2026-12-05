@@ -51,4 +51,10 @@ done
 convert "$tmp/favicon-16.png" "$tmp/favicon-32.png" "$tmp/favicon-48.png" \
   "$root/src/app/favicon.ico"
 
-echo "[generate-icons] public/icons/*.{svg,png} と src/app/favicon.ico を書き出しました"
+# iOSアプリのアイコン: 角丸はiOSが付けるので全面塗り。App Store Connectは透過を受け付けない
+render 0 1 0 "$tmp/ios-icon.svg"
+rsvg-convert -w 1024 -h 1024 "$tmp/ios-icon.svg" -o "$tmp/ios-icon.png"
+convert "$tmp/ios-icon.png" -background "#2050c8" -alpha remove -alpha off \
+  PNG24:"$root/ios/CarCare/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png"
+
+echo "[generate-icons] public/icons/*.{svg,png}・src/app/favicon.ico・iOSのアイコンを書き出しました"
