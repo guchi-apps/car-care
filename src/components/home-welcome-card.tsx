@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AppIconBadge } from "@/components/app-icon";
 import { getVehicleSubtitle } from "@/lib/vehicle-display";
 import type { VehicleRecord } from "@/lib/vehicles";
 
@@ -21,9 +22,7 @@ export function HomeWelcomeCard({
   return (
     <section className="app-card overflow-hidden">
       <div className="flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-2xl dark:bg-blue-900/40">
-          🚗
-        </div>
+        <AppIconBadge name="car" tone="blue" />
         <div className="min-w-0 flex-1">
           <h2 className="app-section-title">
             ようこそ{userName ? `、${userName}さん` : ""}

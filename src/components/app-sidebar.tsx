@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { AppIcon } from "@/components/app-icon";
 import { APP_VERSION } from "@/lib/app-version";
 import { isNavActive, navItems } from "@/lib/nav-items";
 
@@ -45,9 +46,7 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
 
               const content = (
                 <>
-                  <span className="text-lg" aria-hidden="true">
-                    {item.emoji}
-                  </span>
+                  <AppIcon name={item.icon} />
                   <span className="min-w-0 flex-1 truncate">{item.title}</span>
                   {disabled && (
                     <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-400">

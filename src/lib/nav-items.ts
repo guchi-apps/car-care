@@ -1,7 +1,9 @@
+import type { AppIconName } from "@/components/app-icon";
+
 export type MenuItem = {
   title: string;
   desc: string;
-  emoji: string;
+  icon: AppIconName;
   href?: string;
   ready?: boolean;
   accent: string;
@@ -16,7 +18,7 @@ export const menuItems: MenuItem[] = [
   {
     title: "給油を記録",
     desc: "給油量・料金を入力",
-    emoji: "⛽",
+    icon: "fuel",
     href: "/fuel/new",
     ready: true,
     accent: fuelAccent,
@@ -25,7 +27,7 @@ export const menuItems: MenuItem[] = [
   {
     title: "給油情報",
     desc: "燃費・ガソリン代・履歴",
-    emoji: "📊",
+    icon: "chart",
     href: "/fuel",
     ready: true,
     accent: fuelAccent,
@@ -34,7 +36,7 @@ export const menuItems: MenuItem[] = [
   {
     title: "メンテナンス",
     desc: "カテゴリ別の整備履歴",
-    emoji: "🔧",
+    icon: "wrench",
     href: "/maintenance",
     ready: true,
     accent:
@@ -44,7 +46,7 @@ export const menuItems: MenuItem[] = [
   {
     title: "車両管理",
     desc: "複数台・買い替え対応",
-    emoji: "🚙",
+    icon: "car",
     href: "/vehicles",
     ready: true,
     accent:
@@ -54,7 +56,7 @@ export const menuItems: MenuItem[] = [
   {
     title: "設定",
     desc: "ブランド・登録店舗・メンテカテゴリ",
-    emoji: "⚙️",
+    icon: "settings",
     href: "/settings",
     ready: true,
     accent:
@@ -66,16 +68,16 @@ export const menuItems: MenuItem[] = [
 export type NavItem = {
   title: string;
   href?: string;
-  emoji: string;
+  icon: AppIconName;
   ready?: boolean;
 };
 
 export const navItems: NavItem[] = [
-  { title: "ホーム", href: "/", emoji: "🏠" },
-  ...menuItems.map(({ title, href, emoji, ready }) => ({
+  { title: "ホーム", href: "/", icon: "home" },
+  ...menuItems.map(({ title, href, icon, ready }) => ({
     title,
     href,
-    emoji,
+    icon,
     ready,
   })),
 ];
@@ -94,8 +96,8 @@ export function isNavActive(pathname: string, href: string) {
 
 /** モバイル下部ナビ（ホーム・給油記録・給油情報・メンテナンス） */
 export const bottomNavItems: NavItem[] = [
-  { title: "ホーム", href: "/", emoji: "🏠" },
-  { title: "給油を記録", href: "/fuel/new", emoji: "⛽" },
-  { title: "給油情報", href: "/fuel", emoji: "📊" },
-  { title: "メンテナンス", href: "/maintenance", emoji: "🔧" },
+  { title: "ホーム", href: "/", icon: "home" },
+  { title: "給油を記録", href: "/fuel/new", icon: "fuel" },
+  { title: "給油情報", href: "/fuel", icon: "chart" },
+  { title: "メンテナンス", href: "/maintenance", icon: "wrench" },
 ];

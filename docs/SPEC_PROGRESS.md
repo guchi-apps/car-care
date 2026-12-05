@@ -231,6 +231,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-05 | 画面内の絵文字アイコン（サイドメニュー・下部ナビ・ホーム・車両・空の状態・削除確認・アラート）を、Lucide（ISC License）の形を写した線画アイコンへ置き換えた。部品は `src/components/app-icon.tsx`（`AppIcon` / `AppIconBadge`）で、依存パッケージは追加していない。アプリアイコンと地図上の「★ 登録済み」は変えていない（#295） |
 | 2026-10-19 | 家計簿連携の認証値（Asset Manager の取り込み口）を、1Password からのフォールバック配布をやめて issue-deck の共有トークン `ASSET_MANAGER_ZAIM_SYNC_SECRET` だけにした。マニフェストと `deploy.yml` から `ASSET_MANAGER_IMPORT_SECRET` を撤去し、VPS の `.env` に残った旧値は空で上書きする。ローカル開発では `.env.local` の値を引き続き使える（#261） |
 | 2026-10-18 | 本番デプロイを VPS の `app-deploy-gate` 経由へ移した。organization 共通鍵で SSH 先のシェルを動かす形をやめ、アプリ専用鍵で `upload`・`env`・`deploy` だけを呼ぶ。展開・`.env` 更新・`npm ci`・マイグレーション（直前に `deploy/pre-migrate.sh` でスキーマのずれを補修）・pm2・稼働版の照合は gate が行う（gate 側の対応は guchi-apps/vps#300）。鍵の発行・VPS での登録・同期は、`main` へのリリース前に人が行う（#259） |
 | 2026-10-16 | リリース workflow（`release-develop-to-main.yml`）の caller に新方式の入口 `candidate_request`・`finalize_request` を追加し、issue-deck の画面から「候補を作成して検証」→公開準備を起動できるようにした。参照タグは `workflows/v52` のまま（両入力と develop 同期追跡 #4641 を含む）。**同期 push で旧方式のバンプを始めない修正（issue-deck#4650）を含む公開済みタグがまだ無いため、本番対応済みとはしない**。そのタグへの参照更新と通しの確認は issue-deck#4651 で追跡する（#251） |

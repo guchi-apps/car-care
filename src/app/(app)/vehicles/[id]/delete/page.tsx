@@ -1,4 +1,5 @@
 import { AppHeader } from "@/components/app-header";
+import { AppIconBadge } from "@/components/app-icon";
 import { AppPage } from "@/components/app-page";
 import { VehicleDeleteForm } from "@/components/vehicle-delete-form";
 import { VehicleDetails } from "@/components/vehicle-details";
@@ -31,9 +32,7 @@ export default async function VehicleDeletePage({
       <AppPage>
         <section className="app-card">
           <div className="flex items-start gap-3">
-            <span className="text-2xl" aria-hidden="true">
-              ⚠️
-            </span>
+            <AppIconBadge name="alert" tone="red" />
             <div>
               <h2 className="app-section-title">この車両を削除しますか？</h2>
               <p className="mt-2 text-sm leading-relaxed app-text-subtle">

@@ -5,6 +5,7 @@ import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import { AppIcon } from "@/components/app-icon";
 import { bottomNavItems, isNavActive, type NavItem } from "@/lib/nav-items";
 
 function BottomNavLinkContent({ item }: { item: NavItem }) {
@@ -12,14 +13,10 @@ function BottomNavLinkContent({ item }: { item: NavItem }) {
 
   return (
     <>
-      <span
-        className={`text-xl leading-none transition-opacity ${
-          pending ? "opacity-70" : ""
-        }`}
-        aria-hidden="true"
-      >
-        {item.emoji}
-      </span>
+      <AppIcon
+        name={item.icon}
+        className={`h-6 w-6 transition-opacity ${pending ? "opacity-70" : ""}`}
+      />
       <span className="max-w-full truncate px-0.5">{item.title}</span>
       <span
         aria-hidden

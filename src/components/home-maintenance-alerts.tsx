@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AppIconBadge } from "@/components/app-icon";
 import {
   formatMaintenanceRemainingDays,
   formatMaintenanceRemainingKm,
@@ -18,9 +19,7 @@ export function HomeMaintenanceAlerts({ alerts }: HomeMaintenanceAlertsProps) {
   return (
     <section className="app-card overflow-hidden">
       <div className="flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-100 text-2xl dark:bg-red-950/40">
-          ⚠️
-        </div>
+        <AppIconBadge name="alert" tone="red" />
         <div className="min-w-0 flex-1">
           <h2 className="app-section-title">メンテナンスのアラート</h2>
           <p className="mt-1 text-sm app-text-muted">

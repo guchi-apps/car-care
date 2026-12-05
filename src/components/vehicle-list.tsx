@@ -1,3 +1,4 @@
+import { AppIconBadge } from "@/components/app-icon";
 import { VehicleListItem } from "@/components/vehicle-list-item";
 import type { VehicleRecord } from "@/lib/vehicles";
 
@@ -9,9 +10,7 @@ export function VehicleList({ vehicles }: VehicleListProps) {
   if (vehicles.length === 0) {
     return (
       <section className="app-card-muted border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
-        <span className="text-3xl" aria-hidden="true">
-          🚗
-        </span>
+        <AppIconBadge name="car" tone="slate" className="mx-auto" />
         <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
           登録済みの車両はありません
         </h2>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AppHeader } from "@/components/app-header";
+import { AppIconBadge } from "@/components/app-icon";
 import { AppPage } from "@/components/app-page";
 import { MaintenanceList } from "@/components/maintenance-list";
 import { MaintenanceOdometerChart } from "@/components/maintenance-odometer-chart";
@@ -87,9 +88,7 @@ export default async function MaintenancePage() {
       <AppPage className="space-y-6">
         {!activeVehicle ? (
           <section className="app-card-muted border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
-            <span className="text-3xl" aria-hidden="true">
-              🚗
-            </span>
+            <AppIconBadge name="car" tone="slate" className="mx-auto" />
             <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
               使用中の車両がありません
             </h2>
