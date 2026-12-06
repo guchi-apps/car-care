@@ -53,7 +53,7 @@ export default async function FuelNewPage() {
       <AppHeader
         title="給油を記録"
         backHref="/fuel"
-        backLabel="給油情報に戻る"
+        backLabel="給油に戻る"
       />
 
       <AppPage className="space-y-6">
