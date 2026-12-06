@@ -44,10 +44,10 @@ function BottomNavItem({
       <Link
         href={item.href!}
         onClick={() => onNavigate(item.href!)}
-        className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-medium transition active:scale-[0.97] sm:px-2 sm:text-xs ${
+        className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-[10px] transition active:scale-[0.97] sm:px-2 sm:text-xs ${
           highlighted
-            ? "text-accent-text"
-            : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            ? "app-bottom-nav-selected font-bold text-accent-text"
+            : "font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
         }`}
         aria-current={active && highlighted ? "page" : undefined}
       >
@@ -66,10 +66,10 @@ export function AppBottomNav() {
 
   return (
     <nav
-      className="app-bottom-nav fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/95 lg:hidden"
+      className="app-bottom-nav pointer-events-none fixed inset-x-0 z-50 lg:hidden"
       aria-label="メインナビゲーション"
     >
-      <ul className="mx-auto flex w-full max-w-2xl items-stretch justify-around">
+      <ul className="app-glass app-bottom-nav-bar pointer-events-auto mx-auto flex w-full max-w-md items-stretch rounded-full p-1">
         {bottomNavItems.map((item) => {
           const href = item.href!;
           const pathnameActive = isNavActive(pathname, href);
