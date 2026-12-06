@@ -54,7 +54,7 @@ export default async function FuelPage() {
   return (
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
-        title="給油情報"
+        title="給油"
       />
 
       <AppPage className="space-y-6">
