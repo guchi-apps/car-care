@@ -19,7 +19,6 @@ export default async function VehicleDeletePage({
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="車両を削除"
-        subtitle={vehicle.name}
         backHref={`/vehicles/${vehicle.id}`}
         backLabel="詳細に戻る"
       />

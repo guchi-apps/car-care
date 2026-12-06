@@ -38,7 +38,6 @@ export default async function SettingsPage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="設定"
-        showHomeLink
       />
 
       <AppPage className="space-y-6">

@@ -5,13 +5,7 @@ export function AppRouteLoading() {
   return (
     <main className="flex min-h-full flex-1 flex-col">
       <SidebarMenuButton />
-      <div
-        className="app-page-heading mx-auto w-full max-w-3xl space-y-2 px-4 sm:px-6 lg:max-w-5xl"
-        aria-hidden="true"
-      >
-        <div className="h-6 w-36 max-w-[70%] animate-pulse rounded bg-border" />
-        <div className="h-4 w-28 max-w-[55%] animate-pulse rounded bg-border" />
-      </div>
+      <div className="app-page-heading" aria-hidden="true" />
 
       <div
         className="space-y-6"

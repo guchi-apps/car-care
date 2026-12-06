@@ -76,7 +76,6 @@ export default async function HomePage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="Car Care"
-        subtitle="ダッシュボード"
       />
 
       <AppPage className="space-y-6">
