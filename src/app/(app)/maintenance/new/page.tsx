@@ -30,11 +30,6 @@ export default async function MaintenanceNewPage() {
         }
         backHref="/maintenance"
         backLabel="メンテナンスに戻る"
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

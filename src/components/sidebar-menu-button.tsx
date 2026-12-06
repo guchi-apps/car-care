@@ -9,7 +9,7 @@ export function SidebarMenuButton() {
     <button
       type="button"
       aria-label="メニューを開く"
-      className="app-btn-icon mr-2 border border-border text-foreground hover:bg-surface-muted lg:hidden"
+      className="app-btn-icon app-menu-button app-glass h-12 w-12 rounded-full text-foreground lg:hidden"
       onClick={sidebar.openSidebar}
     >
       <svg

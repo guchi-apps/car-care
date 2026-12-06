@@ -63,11 +63,6 @@ export default async function FuelNewPage() {
         }
         backHref="/fuel"
         backLabel="給油情報に戻る"
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

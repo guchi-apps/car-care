@@ -27,15 +27,6 @@ export function formatDistanceKmValue(km: number): string {
   })} km`;
 }
 
-export function formatDistanceSinceLastFill(km: number): string {
-  const value = km.toLocaleString("ja-JP", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
-
-  return `前回から ${value} km`;
-}
-
 export function formatDistanceMeters(meters: number): string {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
