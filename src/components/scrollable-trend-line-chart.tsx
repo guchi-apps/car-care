@@ -20,16 +20,18 @@ type ScrollableTrendLineChartProps = {
   referenceValue?: number;
 };
 
-const PADDING_LEFT = 52;
+/** y軸の目盛り列の幅（スクロールしない固定列） */
+const Y_AXIS_WIDTH = 36;
+/** SVG内の左余白。左端の月ラベルが切れない程度に取る */
+const PADDING_LEFT = 16;
 const PADDING_RIGHT = 16;
 const PADDING_TOP = 12;
 const PADDING_BOTTOM = 32;
 const CHART_HEIGHT = 160;
 
-function formatMonthDay(date: Date): string {
+function formatMonth(date: Date): string {
   return new Intl.DateTimeFormat("ja-JP", {
     month: "numeric",
-    day: "numeric",
     timeZone: "Asia/Tokyo",
   }).format(date);
 }
@@ -171,7 +173,7 @@ export function ScrollableTrendLineChart({
       <div className="flex">
         <div
           className="relative shrink-0"
-          style={{ width: PADDING_LEFT, height: CHART_HEIGHT }}
+          style={{ width: Y_AXIS_WIDTH, height: CHART_HEIGHT }}
           aria-hidden="true"
         >
           {yTicks.map((value, tickIndex) => {
@@ -294,7 +296,7 @@ export function ScrollableTrendLineChart({
                   textAnchor="middle"
                   className="fill-slate-500 text-[10px]"
                 >
-                  {formatMonthDay(new Date(tickTime))}
+                  {formatMonth(new Date(tickTime))}
                 </text>
               );
             })}
@@ -304,7 +306,7 @@ export function ScrollableTrendLineChart({
 
       <div className="mt-1 flex justify-between px-1 text-[10px] text-slate-400">
         <span>{yAxisLabel}</span>
-        <span>月日（1年表示・横スクロールで過去を表示）</span>
+        <span>月（1年表示・横スクロールで過去を表示）</span>
       </div>
     </div>
   );
