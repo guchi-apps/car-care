@@ -9,6 +9,7 @@ import {
   type MaintenanceActionState,
 } from "@/app/(app)/maintenance/actions";
 import { MaintenanceFormFields } from "@/components/maintenance-form-fields";
+import { useMaintenanceModalClose } from "@/components/maintenance-modal";
 import type { MaintenanceCategoryRecord } from "@/lib/maintenance-category-types";
 
 const initialState: MaintenanceActionState = { ok: false };
@@ -20,6 +21,7 @@ type MaintenanceFormProps = {
 
 export function MaintenanceForm({ vehicleId, categories }: MaintenanceFormProps) {
   const router = useRouter();
+  const closeModal = useMaintenanceModalClose();
   const boundAction = createMaintenanceLogAction.bind(null, vehicleId);
   const [state, formAction, pending] = useActionState(boundAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
@@ -27,14 +29,21 @@ export function MaintenanceForm({ vehicleId, categories }: MaintenanceFormProps)
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
-      router.push("/maintenance");
+      // モーダルの中なら閉じて一覧へ戻る。全画面ページなら一覧へ移る。
+      if (closeModal) {
+        closeModal();
+      } else {
+        router.push("/maintenance");
+      }
     }
-  }, [state.ok, router]);
+  }, [state.ok, router, closeModal]);
 
   return (
-    <section className="app-card">
-      <h2 className="app-section-title">メンテナンス情報を入力</h2>
-      <p className="mt-1 text-sm text-slate-500">
+    <section className={closeModal ? undefined : "app-card"}>
+      {!closeModal && (
+        <h2 className="app-section-title">メンテナンス情報を入力</h2>
+      )}
+      <p className={closeModal ? "text-sm text-slate-500" : "mt-1 text-sm text-slate-500"}>
         カテゴリは
         <Link href="/settings" className="font-medium text-violet-700 hover:underline dark:text-violet-300">
           設定画面
