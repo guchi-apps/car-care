@@ -21,7 +21,11 @@ import {
   resolveBrandFormState,
   type KnownGasStation,
 } from "@/lib/gas-stations";
-import { formatFuelEfficiency } from "@/lib/fuel-display";
+import {
+  formatDistanceKmValue,
+  formatFuelAmount,
+  formatFuelEfficiency,
+} from "@/lib/fuel-display";
 import { computeFuelEfficiencyForLog } from "@/lib/fuel-stats";
 import {
   calculateOdometerFromDistance,
@@ -37,6 +41,8 @@ const readOnlyInputClassName =
 
 type FuelFormFieldsProps = {
   fuelLog?: FuelLogClientRecord;
+  /** 同じ車両の保存済みの記録。前回の満タン以降を合算して燃費を出すのに使う。 */
+  fuelLogs: FuelLogClientRecord[];
   idPrefix?: string;
   previousOdometer?: number | null;
   knownGasStations?: KnownGasStation[];
@@ -95,6 +101,7 @@ function PencilIcon() {
 
 export function FuelFormFields({
   fuelLog,
+  fuelLogs,
   idPrefix = "fuel",
   previousOdometer = null,
   knownGasStations = [],
@@ -102,6 +109,9 @@ export function FuelFormFields({
   gasStationBrands,
 }: FuelFormFieldsProps) {
   const initialOdometerState = getInitialOdometerState(fuelLog, previousOdometer);
+  const [date, setDate] = useState(() =>
+    formatDateForInput(fuelLog ? fuelLog.date : new Date()),
+  );
   const [fuelAmount, setFuelAmount] = useState(
     fuelLog ? String(fuelLog.fuelAmount) : "",
   );
@@ -160,11 +170,19 @@ export function FuelFormFields({
   const totalCost = totalCostEdited ? manualTotalCost : autoTotalCost;
   const autoOdometer = calculateOdometerFromDistance(distanceKm, previousOdometer);
   const displayOdometer = odometerManuallySet ? manualOdometer : autoOdometer;
-  const fuelEfficiency = computeFuelEfficiencyForLog({
-    isFull,
-    distanceKm: distanceKm === "" ? 0 : Number.parseFloat(distanceKm),
-    fuelAmount: fuelAmount === "" ? 0 : Number.parseFloat(fuelAmount),
-  });
+  const fuelEfficiency = computeFuelEfficiencyForLog(
+    {
+      id: fuelLog?.id,
+      createdAt: fuelLog?.createdAt,
+      // 保存時（actions.ts の parseDate）と同じく、その日の正午（日本時間）にそろえる
+      date: new Date(`${date}T12:00:00+09:00`),
+      odometer: displayOdometer === "" ? null : Number(displayOdometer),
+      isFull,
+      distanceKm: Number.parseFloat(distanceKm),
+      fuelAmount: Number.parseFloat(fuelAmount),
+    },
+    fuelLogs,
+  );
 
   function handleToggleOdometerEdit() {
     if (odometerEditing) {
@@ -231,9 +249,8 @@ export function FuelFormFields({
           name="date"
           type="date"
           required
-          defaultValue={
-            fuelLog ? formatDateForInput(fuelLog.date) : formatDateForInput(new Date())
-          }
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
           className="app-input-date"
         />
       </div>
@@ -385,16 +402,17 @@ export function FuelFormFields({
 
         {fuelEfficiency !== null ? (
           <p className="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
-            燃費 {formatFuelEfficiency(fuelEfficiency)}
+            燃費 {formatFuelEfficiency(fuelEfficiency.kmPerLiter)}
             <span className="ml-2 text-xs font-normal text-emerald-700/80 dark:text-emerald-300/80">
-              （距離 ÷ 給油量）
+              （前回の満タンから {formatDistanceKmValue(fuelEfficiency.distanceKm)} ÷{" "}
+              {formatFuelAmount(fuelEfficiency.fuelAmount)}）
             </span>
           </p>
         ) : (
           <p className="text-xs text-slate-500">
             {isFull
               ? "距離と給油量を入力すると燃費を自動計算します"
-              : "満タン給油の場合のみ燃費を計算します"}
+              : "今回の分は、次の満タン給油の燃費にまとめて計算します"}
           </p>
         )}
       </div>

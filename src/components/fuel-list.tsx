@@ -22,7 +22,7 @@ import {
   formatFuelEfficiency,
   formatPricePerLiter,
 } from "@/lib/fuel-display";
-import { computeFuelEfficiencyForLog } from "@/lib/fuel-stats";
+import { computeFuelEfficiencyByLogId } from "@/lib/fuel-stats";
 import type { GasStationBrandRecord } from "@/lib/gas-station-brand-types";
 import type { KnownGasStation } from "@/lib/gas-stations";
 import {
@@ -43,10 +43,6 @@ type FuelListProps = {
 };
 
 const initialState: FuelActionState = { ok: false };
-
-function getEfficiencyForLog(fuelLog: FuelLogClientRecord): number | null {
-  return computeFuelEfficiencyForLog(fuelLog);
-}
 
 function FuelEditForm({
   fuelLog,
@@ -86,6 +82,7 @@ function FuelEditForm({
     >
       <FuelFormFields
         fuelLog={fuelLog}
+        fuelLogs={fuelLogs}
         idPrefix={`edit-${fuelLog.id}`}
         previousOdometer={getPreviousOdometer(
           fuelLogs,
@@ -124,6 +121,7 @@ function FuelLogCard({
   fuelLogs,
   vehicleInitialOdometer,
   cumulativeDistanceKm,
+  efficiency,
   knownGasStations,
   pickerGasStations,
   gasStationBrands,
@@ -136,6 +134,7 @@ function FuelLogCard({
   fuelLogs: FuelLogClientRecord[];
   vehicleInitialOdometer?: number | null;
   cumulativeDistanceKm: number;
+  efficiency: number | null;
   knownGasStations: KnownGasStation[];
   pickerGasStations: KnownGasStation[];
   gasStationBrands: GasStationBrandRecord[];
@@ -151,7 +150,6 @@ function FuelLogCard({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [kakeiboSending, setKakeiboSending] = useState(false);
   const [kakeiboError, setKakeiboError] = useState<string | null>(null);
-  const efficiency = getEfficiencyForLog(fuelLog);
   // zaim_money_id は OAuth 時代（#26）に Zaim へ直接登録した記録の印。送信済みの判定に残す。
   const sentToKakeibo = Boolean(
     fuelLog.assetManagerReceiptId ?? fuelLog.zaimMoneyId,
@@ -360,6 +358,7 @@ export function FuelList({
   const allSelected =
     fuelLogs.length > 0 && selectedCount === fuelLogs.length;
   const cumulativeDistanceByLogId = buildCumulativeDistanceByLogId(fuelLogs);
+  const efficiencyByLogId = computeFuelEfficiencyByLogId(fuelLogs);
 
   function enterSelectionMode() {
     setSelectionMode(true);
@@ -519,6 +518,7 @@ export function FuelList({
           cumulativeDistanceKm={
             cumulativeDistanceByLogId.get(fuelLog.id) ?? fuelLog.distanceKm
           }
+          efficiency={efficiencyByLogId.get(fuelLog.id) ?? null}
           knownGasStations={knownGasStations}
           pickerGasStations={pickerGasStations}
           gasStationBrands={gasStationBrands}
