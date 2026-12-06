@@ -10,12 +10,14 @@ import {
 import { FuelFormFields } from "@/components/fuel-form-fields";
 import { FuelLogConfirmPanel } from "@/components/fuel-log-confirm-panel";
 import type { GasStationBrandRecord } from "@/lib/gas-station-brand-types";
+import type { FuelLogClientRecord } from "@/lib/fuel-types";
 import type { KnownGasStation } from "@/lib/gas-stations";
 
 const initialState: FuelActionState = { ok: false };
 
 type FuelFormProps = {
   vehicleId: string;
+  fuelLogs: FuelLogClientRecord[];
   previousOdometer?: number | null;
   knownGasStations?: KnownGasStation[];
   pickerGasStations?: KnownGasStation[];
@@ -24,6 +26,7 @@ type FuelFormProps = {
 
 export function FuelForm({
   vehicleId,
+  fuelLogs,
   previousOdometer = null,
   knownGasStations = [],
   pickerGasStations = [],
@@ -66,12 +69,13 @@ export function FuelForm({
     <section className="app-card">
       <h2 className="app-section-title">給油情報を入力</h2>
       <p className="mt-1 text-sm text-slate-500">
-        前回給油からの距離を入力するとオドメーターが、満タン給油時は距離と給油量から燃費が自動計算されます。
+        前回給油からの距離を入力するとオドメーターが、満タン給油時は前回の満タンからの距離と給油量で燃費が自動計算されます。
       </p>
 
       <form action={formAction} className="mt-5 space-y-4">
         <FuelFormFields
           key={formKey}
+          fuelLogs={fuelLogs}
           previousOdometer={previousOdometer}
           knownGasStations={knownGasStations}
           pickerGasStations={pickerGasStations}

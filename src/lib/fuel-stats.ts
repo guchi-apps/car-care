@@ -89,29 +89,99 @@ function sortLogsAsc(logs: FuelLogLike[]): FuelLogLike[] {
   });
 }
 
-export function computeFuelEfficiencyHistory(
-  logs: FuelLogLike[],
-): FuelEfficiencyPoint[] {
-  return sortLogsAsc(logs).flatMap((log) => {
+type EfficiencyLog = {
+  id?: string;
+  date: Date;
+  distanceKm: NumericLike;
+  fuelAmount: NumericLike;
+  isFull: boolean;
+  odometer?: number | null;
+  createdAt?: Date;
+};
+
+/**
+ * 給油した順に並べる。同じ日の記録はオドメーター、次に登録日時で決める。
+ * 登録日時を持たない記録（入力中でまだ保存していないもの）は、同じ日の最後に置く。
+ */
+function compareFillOrder(a: EfficiencyLog, b: EfficiencyLog): number {
+  const dateDiff = a.date.getTime() - b.date.getTime();
+  if (dateDiff !== 0) {
+    return dateDiff;
+  }
+
+  if (a.odometer != null && b.odometer != null && a.odometer !== b.odometer) {
+    return a.odometer - b.odometer;
+  }
+
+  const createdA = a.createdAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  const createdB = b.createdAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  return createdA - createdB;
+}
+
+type FillSegment<T> = {
+  /** 区間を締める満タン給油の記録 */
+  log: T;
+  distanceKm: number;
+  fuelAmount: number;
+  kmPerLiter: number;
+};
+
+/**
+ * 燃費の計算はここ1か所。前回の満タンより後の走行距離と給油量を合算し、
+ * 次の満タン給油で「合計距離 ÷ 合計給油量」を出す。最初の満タンより前の
+ * 満タンでない給油も、最初の区間に含める。
+ */
+function computeFillSegments<T extends EfficiencyLog>(
+  logs: T[],
+): FillSegment<T>[] {
+  const segments: FillSegment<T>[] = [];
+  let distanceKm = 0;
+  let fuelAmount = 0;
+
+  for (const log of [...logs].sort(compareFillOrder)) {
+    distanceKm += toNumber(log.distanceKm);
+    fuelAmount += toNumber(log.fuelAmount);
+
     if (!log.isFull) {
-      return [];
+      continue;
     }
 
-    const distance = toNumber(log.distanceKm);
-    const fuelAmount = toNumber(log.fuelAmount);
-
-    if (distance <= 0 || fuelAmount <= 0) {
-      return [];
+    if (distanceKm > 0 && fuelAmount > 0) {
+      segments.push({
+        log,
+        distanceKm,
+        fuelAmount,
+        kmPerLiter: distanceKm / fuelAmount,
+      });
     }
 
-    return [
-      {
-        date: log.date,
-        kmPerLiter: distance / fuelAmount,
-        distanceKm: distance,
-      },
-    ];
-  });
+    distanceKm = 0;
+    fuelAmount = 0;
+  }
+
+  return segments;
+}
+
+export function computeFuelEfficiencyHistory(
+  logs: EfficiencyLog[],
+): FuelEfficiencyPoint[] {
+  return computeFillSegments(logs).map((segment) => ({
+    date: segment.log.date,
+    kmPerLiter: segment.kmPerLiter,
+    distanceKm: segment.distanceKm,
+  }));
+}
+
+/** 保存済みの記録ごとの燃費。燃費が出ない記録（満タンでないもの）はキーを持たない。 */
+export function computeFuelEfficiencyByLogId(
+  logs: (EfficiencyLog & { id: string })[],
+): Map<string, number> {
+  return new Map(
+    computeFillSegments(logs).map((segment) => [
+      segment.log.id,
+      segment.kmPerLiter,
+    ]),
+  );
 }
 
 export function getMonthKey(date: Date): string {
@@ -317,21 +387,36 @@ export function computePriceTrendsByStation(
     .sort((left, right) => left.label.localeCompare(right.label, "ja"));
 }
 
+/**
+ * 入力中の1件の燃費。`otherLogs` は同じ車両の保存済みの記録で、
+ * 編集中の記録（`log.id`）が含まれていれば入力値で置き換える。
+ */
 export function computeFuelEfficiencyForLog(
-  log: Pick<FuelLogLike, "isFull" | "distanceKm" | "fuelAmount">,
-): number | null {
-  if (!log.isFull) {
+  log: EfficiencyLog,
+  otherLogs: EfficiencyLog[],
+): { kmPerLiter: number; distanceKm: number; fuelAmount: number } | null {
+  if (
+    !log.isFull ||
+    Number.isNaN(log.date.getTime()) ||
+    !(toNumber(log.distanceKm) > 0) ||
+    !(toNumber(log.fuelAmount) > 0)
+  ) {
     return null;
   }
 
-  const distance = toNumber(log.distanceKm);
-  const fuelAmount = toNumber(log.fuelAmount);
+  const others = otherLogs.filter(
+    (other) => log.id === undefined || other.id !== log.id,
+  );
+  const segment = computeFillSegments([...others, log]).find(
+    (candidate) => candidate.log === log,
+  );
 
-  if (distance <= 0 || fuelAmount <= 0) {
+  if (!segment) {
     return null;
   }
 
-  return distance / fuelAmount;
+  const { kmPerLiter, distanceKm, fuelAmount } = segment;
+  return { kmPerLiter, distanceKm, fuelAmount };
 }
 
 export function computeFuelDashboardStats(
