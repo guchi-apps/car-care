@@ -9,6 +9,7 @@ import {
 } from "@/app/(app)/fuel/actions";
 import { FuelFormFields } from "@/components/fuel-form-fields";
 import { FuelLogConfirmPanel } from "@/components/fuel-log-confirm-panel";
+import { useFuelModalClose } from "@/components/fuel-modal";
 import type { GasStationBrandRecord } from "@/lib/gas-station-brand-types";
 import type { FuelLogClientRecord } from "@/lib/fuel-types";
 import type { KnownGasStation } from "@/lib/gas-stations";
@@ -33,6 +34,7 @@ export function FuelForm({
   gasStationBrands,
 }: FuelFormProps) {
   const router = useRouter();
+  const closeModal = useFuelModalClose();
   const boundAction = createFuelLogAction.bind(null, vehicleId);
   const [state, formAction, pending] = useActionState(boundAction, initialState);
   const [formKey, setFormKey] = useState("new");
@@ -57,6 +59,7 @@ export function FuelForm({
       <FuelLogConfirmPanel
         summary={state.registered}
         kakeibo={state.kakeibo}
+        onClose={closeModal ?? undefined}
         onRecordAnother={() => {
           setDismissedConfirmationToken(state.resetToken ?? null);
           setFormKey(String(Date.now()));
@@ -66,9 +69,9 @@ export function FuelForm({
   }
 
   return (
-    <section className="app-card">
-      <h2 className="app-section-title">給油情報を入力</h2>
-      <p className="mt-1 text-sm text-slate-500">
+    <section className={closeModal ? undefined : "app-card"}>
+      {!closeModal && <h2 className="app-section-title">給油情報を入力</h2>}
+      <p className={closeModal ? "text-sm text-slate-500" : "mt-1 text-sm text-slate-500"}>
         前回給油からの距離を入力するとオドメーターが、満タン給油時は前回の満タンからの距離と給油量で燃費が自動計算されます。
       </p>
 
