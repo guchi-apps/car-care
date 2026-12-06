@@ -184,6 +184,13 @@ export function FuelFormFields({
     fuelLogs,
   );
 
+  // 以前の満タンが無い区間は「前回の満タンから」とは言えない
+  const efficiencyBasisLabel = fuelEfficiency?.hasPreviousFull
+    ? "前回の満タンから"
+    : (fuelEfficiency?.fillCount ?? 0) > 1
+      ? "最初の記録からの合計"
+      : "今回の給油分";
+
   function handleToggleOdometerEdit() {
     if (odometerEditing) {
       if (!odometerManuallySet || manualOdometer === autoOdometer) {
@@ -404,7 +411,7 @@ export function FuelFormFields({
           <p className="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
             燃費 {formatFuelEfficiency(fuelEfficiency.kmPerLiter)}
             <span className="ml-2 text-xs font-normal text-emerald-700/80 dark:text-emerald-300/80">
-              （前回の満タンから {formatDistanceKmValue(fuelEfficiency.distanceKm)} ÷{" "}
+              （{efficiencyBasisLabel} {formatDistanceKmValue(fuelEfficiency.distanceKm)} ÷{" "}
               {formatFuelAmount(fuelEfficiency.fuelAmount)}）
             </span>
           </p>
