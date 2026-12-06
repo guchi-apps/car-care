@@ -78,9 +78,10 @@ export function isNavActive(pathname: string, href: string) {
   if (href === "/") {
     return pathname === "/";
   }
-  // 閲覧 (/fuel) と記録 (/fuel/new) を別メニューとして扱う
+  // 給油入力 (/fuel/new) は独立メニューを持たないので「給油」として扱う
+  // （モーダルで開くと pathname が /fuel/new になる）
   if (href === "/fuel") {
-    return pathname === "/fuel";
+    return pathname === "/fuel" || pathname === "/fuel/new";
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
