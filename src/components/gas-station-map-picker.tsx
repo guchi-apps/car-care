@@ -248,6 +248,7 @@ function buildStationPopupHtml(
 
 const MAP_SEARCH_RADIUS_METERS = 3_000;
 const MAP_SEARCH_RESULT_LIMIT = 10;
+const DEFAULT_CENTERED_ZOOM = 15;
 
 async function fetchNearbyStations(lat: number, lon: number): Promise<GasStation[]> {
   const params = new URLSearchParams({
@@ -1004,17 +1005,30 @@ export function GasStationMapPicker({
       stationMarkersRef.current.set(toOsmId(station.id), marker);
     }
 
-    if (stations.length > 0 && shouldFitBoundsRef.current) {
-      const bounds = L.latLngBounds([
-        [mapCenter.lat, mapCenter.lon],
-        ...stations.map((station) => [station.lat, station.lon] as [number, number]),
-      ]);
-      map.fitBounds(bounds.pad(0.15));
-      shouldFitBoundsRef.current = false;
+    if (shouldFitBoundsRef.current) {
+      const centerLatLng = L.latLng(mapCenter.lat, mapCenter.lon);
+
+      if (stations.length === 0) {
+        // スタンド取得前・0件でも、まず中心（現在地など）へ寄せる
+        map.setView(centerLatLng, DEFAULT_CENTERED_ZOOM, { animate: false });
+      } else {
+        // 中心を動かさないよう、中心対称の範囲でスタンドが収まるよう広げる
+        const farthest = Math.max(
+          ...stations.map((station) =>
+            centerLatLng.distanceTo([station.lat, station.lon]),
+          ),
+        );
+        const bounds = centerLatLng.toBounds(Math.max(farthest, 300) * 2.3);
+        map.fitBounds(bounds, { animate: false, maxZoom: 16 });
+        shouldFitBoundsRef.current = false;
+      }
     }
 
+    // 登録店舗設定画面（initialFocusOsmId あり）のみ、選択店舗へ寄せる。
+    // 給油入力画面では選択済みの店舗があっても現在地中心を保つ。
     const focusOsmId =
-      pendingFocusOsmIdRef.current ?? selectedStationId ?? initialFocusOsmId;
+      pendingFocusOsmIdRef.current ??
+      (initialFocusOsmId ? (selectedStationId ?? initialFocusOsmId) : null);
 
     if (focusOsmId) {
       const focusedStation = stations.find(
