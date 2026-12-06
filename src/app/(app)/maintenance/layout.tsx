@@ -1,4 +1,4 @@
-export default function FuelLayout({
+export default function MaintenanceLayout({
   children,
   modal,
 }: Readonly<{
