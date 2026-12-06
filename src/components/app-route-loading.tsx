@@ -1,20 +1,16 @@
 import { AppPage } from "@/components/app-page";
+import { SidebarMenuButton } from "@/components/sidebar-menu-button";
 
 export function AppRouteLoading() {
   return (
     <main className="flex min-h-full flex-1 flex-col">
+      <SidebarMenuButton />
       <div
-        className="border-b border-border bg-surface px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-4"
+        className="app-page-heading mx-auto w-full max-w-3xl space-y-2 px-4 sm:px-6 lg:max-w-5xl"
         aria-hidden="true"
       >
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-4 lg:max-w-5xl">
-          <div className="h-11 w-11 shrink-0 animate-pulse rounded-lg bg-border" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-5 w-36 max-w-[70%] animate-pulse rounded bg-border" />
-            <div className="h-4 w-28 max-w-[55%] animate-pulse rounded bg-border" />
-          </div>
-          <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-border" />
-        </div>
+        <div className="h-6 w-36 max-w-[70%] animate-pulse rounded bg-border" />
+        <div className="h-4 w-28 max-w-[55%] animate-pulse rounded bg-border" />
       </div>
 
       <div

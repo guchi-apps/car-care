@@ -15,7 +15,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // ステータスバーの部分はWebのヘッダーと同じ色で塗る。WebViewはステータスバーの
+            // ステータスバーの部分はWebの画面の背景と同じ色で塗る（Webに帯は無い）。WebViewはステータスバーの
             // 下から始めるので、スクロールした内容が上端へ潜らない
             Color("HeaderBand").ignoresSafeArea()
 
