@@ -65,11 +65,6 @@ export default async function FuelPage() {
             : undefined
         }
         showHomeLink
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

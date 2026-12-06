@@ -16,11 +16,6 @@ export default async function VehiclesPage() {
       <AppHeader
         title="車両管理"
         showHomeLink
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

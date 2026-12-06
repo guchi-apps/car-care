@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useState } from "react";
 
 import { AppBottomNav } from "@/components/app-bottom-nav";
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebar, type SidebarUser } from "@/components/app-sidebar";
 
 type SidebarContextValue = {
   openSidebar: () => void;
@@ -19,7 +19,13 @@ export function useSidebar() {
   return context;
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  user,
+}: {
+  children: React.ReactNode;
+  user: SidebarUser | null;
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const openSidebar = useCallback(() => {
@@ -33,7 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarContext.Provider value={{ openSidebar }}>
       <div className="flex min-h-full">
-        <AppSidebar open={sidebarOpen} onClose={closeSidebar} />
+        <AppSidebar open={sidebarOpen} onClose={closeSidebar} user={user} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
         <AppBottomNav />
       </div>

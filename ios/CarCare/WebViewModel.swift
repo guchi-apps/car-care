@@ -33,7 +33,7 @@ final class WebViewModel: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        // 読み込み前の一瞬に白い面が出ないよう、ヘッダーと同じ色を下地にする
+        // 読み込み前の一瞬に白い面が出ないよう、画面の背景と同じ色を下地にする
         webView.isOpaque = false
         webView.backgroundColor = UIColor(named: "HeaderBand")
         webView.scrollView.backgroundColor = UIColor(named: "HeaderBand")
