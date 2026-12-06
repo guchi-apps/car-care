@@ -16,16 +16,7 @@ const fuelIconBg = "bg-amber-100 dark:bg-amber-900/40";
 
 export const menuItems: MenuItem[] = [
   {
-    title: "給油を記録",
-    desc: "給油量・料金を入力",
-    icon: "fuel",
-    href: "/fuel/new",
-    ready: true,
-    accent: fuelAccent,
-    iconBg: fuelIconBg,
-  },
-  {
-    title: "給油情報",
+    title: "給油",
     desc: "燃費・ガソリン代・履歴",
     icon: "chart",
     href: "/fuel",
@@ -94,10 +85,8 @@ export function isNavActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** モバイル下部ナビ（ホーム・給油記録・給油情報・メンテナンス） */
+/** モバイル下部ナビ（給油・メンテナンス） */
 export const bottomNavItems: NavItem[] = [
-  { title: "ホーム", href: "/", icon: "home" },
-  { title: "給油を記録", href: "/fuel/new", icon: "fuel" },
-  { title: "給油情報", href: "/fuel", icon: "chart" },
+  { title: "給油", href: "/fuel", icon: "chart" },
   { title: "メンテナンス", href: "/maintenance", icon: "wrench" },
 ];
