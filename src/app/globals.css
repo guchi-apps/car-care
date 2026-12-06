@@ -154,7 +154,8 @@ body {
   }
 
   body[data-map-expanded] .app-bottom-nav,
-  body[data-map-expanded] .app-menu-button {
+  body[data-map-expanded] .app-menu-button,
+  body[data-map-expanded] .app-vehicle-button {
     display: none;
   }
 
@@ -166,14 +167,17 @@ body {
     z-index: 30;
   }
 
-  .app-page-heading {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 4.75rem);
+  /* 右上に浮く車情報ボタン（#332） */
+  .app-vehicle-button {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+    right: calc(env(safe-area-inset-right, 0px) + 1rem);
+    z-index: 30;
   }
 
-  @media (width >= 64rem) {
-    .app-page-heading {
-      padding-top: 2rem;
-    }
+  /* 見出しは出さない。浮いたボタンの下から本文を始める余白だけ確保する */
+  .app-page-heading {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 4.75rem);
   }
 }
 
