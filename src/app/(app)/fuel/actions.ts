@@ -31,6 +31,7 @@ import {
 import { upsertRegisteredGasStationFromFuelLog } from "@/lib/registered-gas-stations";
 import { computeFuelEfficiencyByLogId } from "@/lib/fuel-stats";
 import { getVehicleForUser } from "@/lib/vehicles";
+import { prisma } from "@/lib/prisma";
 import { isKakeiboAvailableFor } from "@/lib/kakeibo/config";
 import { getKakeiboSettingView } from "@/lib/kakeibo/settings";
 import {
@@ -588,4 +589,30 @@ export async function sendFuelLogToKakeiboAction(
     console.error("[kakeibo] 履歴からの送信に失敗:", error);
     return { ok: false, error: "家計簿へ送信できませんでした" };
   }
+}
+
+/**
+ * 家計簿（Asset Manager）へ受け付けられたかを読むだけの確認。完了画面が数秒おきに呼ぶ。
+ *
+ * `sendFuelLogToKakeiboAction` と違って送信はしない。自動送信が `after()` で処理中のときに
+ * 呼んでも二重送信にならない。分かるのは「受付済みか」までで、Zaim へ登録済みか確認待ちかの
+ * 区別は DB に残っていない。
+ */
+export async function getKakeiboSendStatusAction(
+  fuelLogId: string,
+): Promise<{ received: boolean }> {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return { received: false };
+  }
+
+  const fuelLog = await prisma.fuelLog.findFirst({
+    where: { id: fuelLogId, vehicle: { userId: user.id } },
+    select: { assetManagerReceiptId: true, zaimMoneyId: true },
+  });
+
+  return {
+    received: Boolean(fuelLog?.assetManagerReceiptId || fuelLog?.zaimMoneyId),
+  };
 }
