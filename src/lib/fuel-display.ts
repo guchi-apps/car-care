@@ -46,3 +46,25 @@ export function formatDistanceMeters(meters: number): string {
     maximumFractionDigits: 1,
   })} km`;
 }
+
+/**
+ * 比較値との差。表示桁に丸めてから符号を決めるので、丸めて0になる差は「±0」。
+ * `direction` は丸めた後の増減。
+ */
+export function formatSignedDiff(
+  diff: number,
+  fractionDigits: number,
+): { text: string; direction: -1 | 0 | 1 } {
+  const scale = 10 ** fractionDigits;
+  const rounded = Math.round(Math.abs(diff) * scale) / scale;
+  const direction = rounded === 0 ? 0 : diff > 0 ? 1 : -1;
+  const sign = direction === 0 ? "±" : direction > 0 ? "+" : "−";
+
+  return {
+    text: `${sign}${rounded.toLocaleString("ja-JP", {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    })}`,
+    direction,
+  };
+}

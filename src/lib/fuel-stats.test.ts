@@ -7,6 +7,7 @@ import {
   computeFuelEfficiencyForLog,
   computeFuelEfficiencyHistory,
 } from "./fuel-stats";
+import { formatSignedDiff } from "./fuel-display";
 
 function log(
   id: string,
@@ -114,4 +115,42 @@ test("満タンでない記録と入力途中の値は燃費を出さない", ()
     ),
     null,
   );
+});
+
+test("サマリーの差分は記録が0件・1件なら出さない", () => {
+  const empty = computeFuelDashboardStats([], 1000);
+  assert.equal(empty.latestPricePerLiter, null);
+  assert.equal(empty.priceDiffFromPrevious, null);
+  assert.equal(empty.efficiencyDiffFromAverage, null);
+  assert.equal(empty.latestFillDate, null);
+  assert.equal(empty.daysSinceLatestFill, null);
+
+  const single = computeFuelDashboardStats([log("a", 1, 300, 20, true)]);
+  assert.equal(single.latestPricePerLiter, 170);
+  assert.equal(single.priceDiffFromPrevious, null);
+  assert.equal(single.efficiencyDiffFromAverage, null);
+});
+
+test("直近と前回は給油した順で決め、経過日数は日本時間の暦日で数える", () => {
+  const stats = computeFuelDashboardStats(
+    [
+      { ...log("later", 2, 100, 10, true, 1300), pricePerLiter: 165 },
+      { ...log("earlier", 2, 200, 10, false, 1200), pricePerLiter: 168 },
+      { ...log("first", 1, 300, 20, true, 1000), pricePerLiter: 172 },
+    ],
+    null,
+    // 日本時間では1月10日の0時過ぎ
+    new Date(Date.UTC(2026, 0, 9, 15, 30)),
+  );
+
+  assert.equal(stats.latestPricePerLiter, 165);
+  assert.equal(stats.priceDiffFromPrevious, -3);
+  assert.equal(stats.daysSinceLatestFill, 8);
+  assert.equal(stats.efficiencyDiffFromAverage, 0);
+});
+
+test("差は表示桁に丸めてから符号を決める", () => {
+  assert.deepEqual(formatSignedDiff(0.78, 1), { text: "+0.8", direction: 1 });
+  assert.deepEqual(formatSignedDiff(-3, 0), { text: "−3", direction: -1 });
+  assert.deepEqual(formatSignedDiff(-0.04, 1), { text: "±0.0", direction: 0 });
 });
