@@ -17,7 +17,6 @@ import {
   syncRegisteredGasStationsFromFuelLogs,
 } from "@/lib/registered-gas-stations";
 import { serializeFuelLogsForClient } from "@/lib/fuel-types";
-import { getVehicleSubtitle } from "@/lib/vehicle-display";
 import { isKakeiboAvailableFor } from "@/lib/kakeibo/config";
 import { getActiveVehicle } from "@/lib/vehicles";
 
@@ -25,9 +24,6 @@ export default async function FuelPage() {
   const user = await getCurrentUser();
   const userId = user?.id;
   const activeVehicle = userId ? await getActiveVehicle(userId) : null;
-  const vehicleSubtitle = activeVehicle
-    ? getVehicleSubtitle(activeVehicle)
-    : null;
 
   const fuelLogs =
     userId && activeVehicle
@@ -59,17 +55,6 @@ export default async function FuelPage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="給油情報"
-        subtitle={
-          activeVehicle
-            ? `${activeVehicle.name}${vehicleSubtitle ? `（${vehicleSubtitle}）` : ""}`
-            : undefined
-        }
-        showHomeLink
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

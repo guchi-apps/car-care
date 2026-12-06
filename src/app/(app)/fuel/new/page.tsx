@@ -18,16 +18,12 @@ import {
   getPreviousOdometer,
   serializeFuelLogsForClient,
 } from "@/lib/fuel-types";
-import { getVehicleSubtitle } from "@/lib/vehicle-display";
 import { getActiveVehicle } from "@/lib/vehicles";
 
 export default async function FuelNewPage() {
   const user = await getCurrentUser();
   const userId = user?.id;
   const activeVehicle = userId ? await getActiveVehicle(userId) : null;
-  const vehicleSubtitle = activeVehicle
-    ? getVehicleSubtitle(activeVehicle)
-    : null;
 
   const fuelLogs =
     userId && activeVehicle
@@ -56,18 +52,8 @@ export default async function FuelNewPage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="給油を記録"
-        subtitle={
-          activeVehicle
-            ? `${activeVehicle.name}${vehicleSubtitle ? `（${vehicleSubtitle}）` : ""}`
-            : undefined
-        }
         backHref="/fuel"
         backLabel="給油情報に戻る"
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

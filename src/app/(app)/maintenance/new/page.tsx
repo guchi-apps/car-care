@@ -6,16 +6,12 @@ import { AppPage } from "@/components/app-page";
 import { MaintenanceForm } from "@/components/maintenance-form";
 import { getCurrentUser } from "@/lib/auth-user";
 import { ensureMaintenanceCategoriesForUser } from "@/lib/maintenance-categories";
-import { getVehicleSubtitle } from "@/lib/vehicle-display";
 import { getActiveVehicle } from "@/lib/vehicles";
 
 export default async function MaintenanceNewPage() {
   const user = await getCurrentUser();
   const userId = user?.id;
   const activeVehicle = userId ? await getActiveVehicle(userId) : null;
-  const vehicleSubtitle = activeVehicle
-    ? getVehicleSubtitle(activeVehicle)
-    : null;
 
   const categories = userId ? await ensureMaintenanceCategoriesForUser(userId) : [];
 
@@ -23,18 +19,8 @@ export default async function MaintenanceNewPage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="メンテナンスを記録"
-        subtitle={
-          activeVehicle
-            ? `${activeVehicle.name}${vehicleSubtitle ? `（${vehicleSubtitle}）` : ""}`
-            : undefined
-        }
         backHref="/maintenance"
         backLabel="メンテナンスに戻る"
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

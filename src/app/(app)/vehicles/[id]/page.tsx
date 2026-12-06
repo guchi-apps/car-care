@@ -13,20 +13,14 @@ export default async function VehicleDetailPage({
   params,
 }: VehicleDetailPageProps) {
   const { id } = await params;
-  const { vehicle, user } = await getVehicleForSession(id);
+  const { vehicle } = await getVehicleForSession(id);
 
   return (
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title={vehicle.name}
-        subtitle="車両詳細"
         backHref="/vehicles"
         backLabel="車両一覧"
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

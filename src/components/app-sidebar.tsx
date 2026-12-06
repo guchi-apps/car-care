@@ -1,18 +1,65 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { AppIcon } from "@/components/app-icon";
+import { SignOutButton } from "@/components/sign-out-button";
 import { APP_VERSION } from "@/lib/app-version";
 import { isNavActive, navItems } from "@/lib/nav-items";
+
+export type SidebarUser = {
+  name: string | null;
+  email: string;
+  image: string | null;
+};
 
 type AppSidebarProps = {
   open: boolean;
   onClose: () => void;
+  user: SidebarUser | null;
 };
 
-export function AppSidebar({ open, onClose }: AppSidebarProps) {
+/** メニュー下部のアカウント表示とログアウト（#326 でヘッダー右上から移した） */
+function SidebarAccount({ user }: { user: SidebarUser | null }) {
+  const displayName = user?.name?.trim() || "ユーザー";
+
+  return (
+    <div className="space-y-3">
+      {user && (
+        <div className="flex items-center gap-3">
+          {user.image ? (
+            <Image
+              src={user.image}
+              alt=""
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-full object-cover"
+              unoptimized
+            />
+          ) : (
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent-text dark:bg-accent/25"
+              aria-hidden="true"
+            >
+              {displayName.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-foreground">
+              {displayName}
+            </p>
+            <p className="truncate text-xs text-muted">{user.email}</p>
+          </div>
+        </div>
+      )}
+      <SignOutButton />
+    </div>
+  );
+}
+
+export function AppSidebar({ open, onClose, user }: AppSidebarProps) {
   const pathname = usePathname();
 
   return (
@@ -21,14 +68,14 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
         <button
           type="button"
           aria-label="メニューを閉じる"
-          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-[60] bg-slate-900/30 lg:hidden"
           onClick={onClose}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-200 ease-out lg:static lg:z-auto lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        className={`app-glass-panel fixed z-[70] flex w-64 flex-col overflow-hidden transition-[translate,visibility] duration-200 ease-out max-lg:top-[calc(env(safe-area-inset-top,0px)+0.5rem)] max-lg:bottom-[calc(env(safe-area-inset-bottom,0px)+0.5rem)] max-lg:left-2 lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:shrink-0 lg:self-start lg:border-r lg:border-border lg:bg-surface ${
+          open ? "" : "max-lg:invisible max-lg:-translate-x-[calc(100%+1rem)]"
         }`}
       >
         <div className="border-b border-border px-4 py-5">
@@ -87,7 +134,8 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
         </nav>
 
         <div className="border-t border-border px-4 py-3">
-          <p className="text-center text-xs text-slate-400 dark:text-slate-500">
+          <SidebarAccount user={user} />
+          <p className="mt-2 text-center text-xs text-slate-400 dark:text-slate-500">
             v{APP_VERSION}
           </p>
         </div>

@@ -15,12 +15,6 @@ export default async function VehiclesPage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="車両管理"
-        showHomeLink
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">

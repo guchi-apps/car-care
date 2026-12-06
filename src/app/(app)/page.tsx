@@ -76,12 +76,6 @@ export default async function HomePage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="Car Care"
-        subtitle="ダッシュボード"
-        user={{
-          name: user?.name,
-          email: user?.email,
-          image: user?.image,
-        }}
       />
 
       <AppPage className="space-y-6">
