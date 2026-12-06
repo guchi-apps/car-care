@@ -83,6 +83,10 @@ export function isNavActive(pathname: string, href: string) {
   if (href === "/fuel") {
     return pathname === "/fuel" || pathname === "/fuel/new";
   }
+  // メンテナンス入力 (/maintenance/new) も同様にモーダルで開く（#350）
+  if (href === "/maintenance") {
+    return pathname === "/maintenance" || pathname === "/maintenance/new";
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
