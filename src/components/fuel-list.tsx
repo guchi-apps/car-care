@@ -2,22 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useState } from "react";
 
-import {
-  deleteFuelLogAction,
-  deleteFuelLogsAction,
-  sendFuelLogToKakeiboAction,
-  updateFuelLogAction,
-  type FuelActionState,
-} from "@/app/(app)/fuel/actions";
+import { deleteFuelLogsAction } from "@/app/(app)/fuel/actions";
 import { AppIconBadge } from "@/components/app-icon";
 import { DeleteConfirmPanel } from "@/components/delete-confirm-panel";
-import { FuelFormFields } from "@/components/fuel-form-fields";
+import {
+  FuelLogDetailDialog,
+  isSentToKakeibo,
+} from "@/components/fuel-log-detail-dialog";
 import {
   formatCurrency,
-  formatDistanceKmValue,
-  formatDistanceSinceLastFill,
   formatFuelAmount,
   formatFuelEfficiency,
   formatPricePerLiter,
@@ -27,10 +22,9 @@ import type { GasStationBrandRecord } from "@/lib/gas-station-brand-types";
 import type { KnownGasStation } from "@/lib/gas-stations";
 import {
   buildCumulativeDistanceByLogId,
-  getPreviousOdometer,
   type FuelLogClientRecord,
 } from "@/lib/fuel-types";
-import { formatDateJa } from "@/lib/vehicle-display";
+import { formatDateJa, formatDateSlashJa } from "@/lib/vehicle-display";
 
 type FuelListProps = {
   fuelLogs: FuelLogClientRecord[];
@@ -38,304 +32,96 @@ type FuelListProps = {
   knownGasStations: KnownGasStation[];
   pickerGasStations: KnownGasStation[];
   gasStationBrands: GasStationBrandRecord[];
-  /** 家計簿連携が使えるときだけ、送信状態のバッジと「家計簿へ送る」を出す。 */
+  /** 家計簿連携が使えるときだけ、未送信の印と「家計簿へ送る」を出す。 */
   kakeiboEnabled?: boolean;
 };
 
-const initialState: FuelActionState = { ok: false };
+const headCellClass =
+  "border-b border-border bg-surface-muted px-3 py-2.5 text-xs font-semibold text-muted";
+const cellClass = "h-13 border-b border-border px-3 py-2 group-last:border-b-0";
+const stickyDateClass = "sticky z-10 shadow-[1px_0_0_var(--border)]";
 
-function FuelEditForm({
+function FuelLogRow({
   fuelLog,
-  fuelLogs,
-  vehicleInitialOdometer,
-  onCancel,
-  knownGasStations,
-  pickerGasStations,
-  gasStationBrands,
-}: {
-  fuelLog: FuelLogClientRecord;
-  fuelLogs: FuelLogClientRecord[];
-  vehicleInitialOdometer?: number | null;
-  onCancel: () => void;
-  knownGasStations: KnownGasStation[];
-  pickerGasStations: KnownGasStation[];
-  gasStationBrands: GasStationBrandRecord[];
-}) {
-  const router = useRouter();
-  const boundAction = updateFuelLogAction.bind(null, fuelLog.id);
-  const [state, formAction, pending] = useActionState(
-    boundAction,
-    initialState,
-  );
-
-  useEffect(() => {
-    if (state.ok) {
-      router.refresh();
-      onCancel();
-    }
-  }, [state.ok, onCancel, router]);
-
-  return (
-    <form
-      action={formAction}
-      className="mt-4 space-y-4 border-t border-slate-100 pt-4 dark:border-slate-700"
-    >
-      <FuelFormFields
-        fuelLog={fuelLog}
-        fuelLogs={fuelLogs}
-        idPrefix={`edit-${fuelLog.id}`}
-        previousOdometer={getPreviousOdometer(
-          fuelLogs,
-          vehicleInitialOdometer,
-          fuelLog.id,
-        )}
-        knownGasStations={knownGasStations}
-        pickerGasStations={pickerGasStations}
-        gasStationBrands={gasStationBrands}
-      />
-
-      {state.error && <p className="app-alert-error">{state.error}</p>}
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="app-btn-primary"
-        >
-          {pending ? "保存中..." : "保存"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="app-btn-secondary"
-        >
-          キャンセル
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function FuelLogCard({
-  fuelLog,
-  fuelLogs,
-  vehicleInitialOdometer,
-  cumulativeDistanceKm,
   efficiency,
-  knownGasStations,
-  pickerGasStations,
-  gasStationBrands,
   selectionMode,
   selected,
-  onToggleSelect,
+  onActivate,
   kakeiboEnabled,
 }: {
   fuelLog: FuelLogClientRecord;
-  fuelLogs: FuelLogClientRecord[];
-  vehicleInitialOdometer?: number | null;
-  cumulativeDistanceKm: number;
   efficiency: number | null;
-  knownGasStations: KnownGasStation[];
-  pickerGasStations: KnownGasStation[];
-  gasStationBrands: GasStationBrandRecord[];
   selectionMode: boolean;
   selected: boolean;
-  onToggleSelect: () => void;
+  /** 通常は詳細を開き、まとめて削除中は選択を切り替える。 */
+  onActivate: () => void;
   kakeiboEnabled: boolean;
 }) {
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [kakeiboSending, setKakeiboSending] = useState(false);
-  const [kakeiboError, setKakeiboError] = useState<string | null>(null);
-  // zaim_money_id は OAuth 時代（#26）に Zaim へ直接登録した記録の印。送信済みの判定に残す。
-  const sentToKakeibo = Boolean(
-    fuelLog.assetManagerReceiptId ?? fuelLog.zaimMoneyId,
+  const date = formatDateSlashJa(fuelLog.date);
+  const unsent = kakeiboEnabled && !isSentToKakeibo(fuelLog);
+  const unsentBadge = unsent && (
+    <span className="block w-max rounded-full bg-lime-100 px-2 text-[11px] leading-4 font-semibold text-lime-800 dark:bg-lime-900/40 dark:text-lime-200">
+      未送信
+    </span>
   );
 
-  async function handleKakeiboSend() {
-    setKakeiboSending(true);
-    setKakeiboError(null);
-
-    const result = await sendFuelLogToKakeiboAction(fuelLog.id);
-
-    if (!result.ok) {
-      setKakeiboError(result.error ?? "家計簿へ送信できませんでした");
-      setKakeiboSending(false);
-      return;
-    }
-
-    setKakeiboSending(false);
-    router.refresh();
-  }
-
-  function handleDeleteClick() {
-    setDeleteError(null);
-    setConfirmingDelete(true);
-  }
-
-  function handleDeleteCancel() {
-    if (deleting) {
-      return;
-    }
-    setConfirmingDelete(false);
-    setDeleteError(null);
-  }
-
-  async function handleDeleteConfirm() {
-    setDeleting(true);
-    setDeleteError(null);
-
-    const result = await deleteFuelLogAction(fuelLog.id);
-
-    if (!result.ok) {
-      setDeleteError(result.error ?? "削除に失敗しました");
-      setDeleting(false);
-      return;
-    }
-
-    router.refresh();
-  }
-
   return (
-    <article
-      className={`app-card p-5 ${
-        selectionMode && selected ? "border-accent" : ""
+    <tr
+      onClick={onActivate}
+      className={`group cursor-pointer ${
+        selected
+          ? "[&>td]:bg-surface-muted"
+          : "[&>td]:bg-surface hover:[&>td]:bg-surface-muted"
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          {selectionMode && (
-            <label className="mt-0.5 flex shrink-0 cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={selected}
-                onChange={onToggleSelect}
-                className="h-4 w-4 rounded border-slate-300 accent-accent dark:border-slate-600 dark:bg-slate-700"
-                aria-label={`${formatDateJa(fuelLog.date)}の記録を選択`}
-              />
-            </label>
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {formatDateJa(fuelLog.date)}
-            </p>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {formatDistanceSinceLastFill(fuelLog.distanceKm)}
-              <span className="text-slate-500">
-                {" "}
-                · {formatDistanceKmValue(cumulativeDistanceKm)}
-              </span>
-            </p>
-          </div>
-        </div>
-        <div className="text-right">
-          <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            {formatCurrency(fuelLog.totalCost)}
-          </p>
-          <p className="text-sm text-slate-500">
-            {formatFuelAmount(fuelLog.fuelAmount)} ·{" "}
-            {formatPricePerLiter(fuelLog.pricePerLiter)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {fuelLog.isFull && (
-          <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-            満タン
-          </span>
-        )}
-        {efficiency !== null && (
-          <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
-            燃費 {formatFuelEfficiency(efficiency)}
-          </span>
-        )}
-        {fuelLog.gasStationBrands && (
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-            {fuelLog.gasStationBrands}
-          </span>
-        )}
-        {kakeiboEnabled && (
-          <span
-            className={
-              sentToKakeibo
-                ? "inline-flex items-center rounded-full bg-lime-100 px-2.5 py-0.5 text-xs font-medium text-lime-800 dark:bg-lime-900/40 dark:text-lime-200"
-                : "inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-400"
-            }
-          >
-            {sentToKakeibo ? "家計簿へ送信済み" : "家計簿へ未送信"}
-          </span>
-        )}
-      </div>
-
-      {(fuelLog.gasStationName || fuelLog.gasStationBrands) && (
-        <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
-          {fuelLog.gasStationName ?? fuelLog.gasStationBrands}
-        </p>
-      )}
-
-      {!editing && !selectionMode && !confirmingDelete && (
-        <>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {kakeiboEnabled && !sentToKakeibo && (
-              <button
-                type="button"
-                onClick={handleKakeiboSend}
-                disabled={kakeiboSending}
-                className="app-btn-secondary border-lime-200 text-lime-800 hover:border-lime-300 hover:bg-lime-50 dark:border-lime-800 dark:text-lime-200 dark:hover:border-lime-700 dark:hover:bg-lime-950/50"
-              >
-                {kakeiboSending ? "送信中..." : "家計簿へ送る"}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="app-btn-secondary"
-            >
-              編集
-            </button>
-            <button
-              type="button"
-              onClick={handleDeleteClick}
-              className="app-btn-danger"
-            >
-              削除
-            </button>
-          </div>
-          {kakeiboError && (
-            <p className="app-alert-error mt-2">{kakeiboError}</p>
-          )}
-        </>
-      )}
-
-      {confirmingDelete && (
-        <div className="mt-4">
-          <DeleteConfirmPanel
-            title="この給油記録を削除しますか？"
-            description={`${formatDateJa(fuelLog.date)}の記録（${formatCurrency(fuelLog.totalCost)}）を削除します。この操作は取り消せません。`}
-            deleting={deleting}
-            error={deleteError}
-            onCancel={handleDeleteCancel}
-            onConfirm={handleDeleteConfirm}
+      {selectionMode && (
+        <td className={`${cellClass} sticky left-0 z-10 w-11 min-w-11`}>
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onActivate}
+            onClick={(event) => event.stopPropagation()}
+            className="block h-4 w-4 rounded border-slate-300 accent-accent dark:border-slate-600 dark:bg-slate-700"
+            aria-label={`${formatDateJa(fuelLog.date)}の記録を選択`}
           />
-        </div>
+        </td>
       )}
-
-      {editing && (
-        <FuelEditForm
-          fuelLog={fuelLog}
-          fuelLogs={fuelLogs}
-          vehicleInitialOdometer={vehicleInitialOdometer}
-          knownGasStations={knownGasStations}
-          pickerGasStations={pickerGasStations}
-          gasStationBrands={gasStationBrands}
-          onCancel={() => setEditing(false)}
-        />
-      )}
-    </article>
+      <td
+        className={`${cellClass} ${stickyDateClass} ${selectionMode ? "left-11" : "left-0"}`}
+      >
+        {selectionMode ? (
+          <>
+            {date}
+            {unsentBadge}
+          </>
+        ) : (
+          // 行のクリックはキーボードで操作できないため、日付をボタンにする。
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="block cursor-pointer text-left font-medium"
+          >
+            {date}
+            {unsentBadge}
+          </button>
+        )}
+      </td>
+      <td className={`${cellClass} text-right font-semibold`}>
+        {formatCurrency(fuelLog.totalCost)}
+      </td>
+      <td className={`${cellClass} text-right`}>
+        {formatFuelAmount(fuelLog.fuelAmount)}
+      </td>
+      <td className={`${cellClass} text-right`}>
+        {formatPricePerLiter(fuelLog.pricePerLiter)}
+      </td>
+      <td className={`${cellClass} text-right`}>
+        {efficiency !== null ? formatFuelEfficiency(efficiency) : "—"}
+      </td>
+      <td className={cellClass}>
+        {fuelLog.gasStationName || fuelLog.gasStationBrands || "—"}
+      </td>
+    </tr>
   );
 }
 
@@ -353,12 +139,15 @@ export function FuelList({
   const [confirmingBulkDelete, setConfirmingBulkDelete] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
+  const [openedId, setOpenedId] = useState<string | null>(null);
 
   const selectedCount = selectedIds.size;
   const allSelected =
     fuelLogs.length > 0 && selectedCount === fuelLogs.length;
   const cumulativeDistanceByLogId = buildCumulativeDistanceByLogId(fuelLogs);
   const efficiencyByLogId = computeFuelEfficiencyByLogId(fuelLogs);
+  // 削除などで一覧から消えた記録は、詳細も閉じた扱いになる。
+  const openedLog = fuelLogs.find((fuelLog) => fuelLog.id === openedId);
 
   function enterSelectionMode() {
     setSelectionMode(true);
@@ -509,25 +298,69 @@ export function FuelList({
         </div>
       )}
 
-      {fuelLogs.map((fuelLog) => (
-        <FuelLogCard
-          key={fuelLog.id}
-          fuelLog={fuelLog}
+      {/* ページ全体は横に動かさず、列が収まらないときはこの中だけ横スクロールする。 */}
+      <div className="app-card overflow-hidden p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full border-separate border-spacing-0 text-sm whitespace-nowrap tabular-nums">
+            <thead>
+              <tr>
+                {selectionMode && (
+                  <th className={`${headCellClass} sticky left-0 z-10`}>
+                    <span className="sr-only">選択</span>
+                  </th>
+                )}
+                <th
+                  className={`${headCellClass} ${stickyDateClass} text-left ${selectionMode ? "left-11" : "left-0"}`}
+                >
+                  日付
+                </th>
+                <th className={`${headCellClass} text-right`}>金額</th>
+                <th className={`${headCellClass} text-right`}>給油量</th>
+                <th className={`${headCellClass} text-right`}>単価</th>
+                <th className={`${headCellClass} text-right`}>燃費</th>
+                <th className={`${headCellClass} text-left`}>店舗名</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fuelLogs.map((fuelLog) => (
+                <FuelLogRow
+                  key={fuelLog.id}
+                  fuelLog={fuelLog}
+                  efficiency={efficiencyByLogId.get(fuelLog.id) ?? null}
+                  selectionMode={selectionMode}
+                  selected={selectionMode && selectedIds.has(fuelLog.id)}
+                  onActivate={() => {
+                    if (!selectionMode) {
+                      setOpenedId(fuelLog.id);
+                    } else if (!bulkDeleting) {
+                      toggleSelect(fuelLog.id);
+                    }
+                  }}
+                  kakeiboEnabled={kakeiboEnabled}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {openedLog && (
+        <FuelLogDetailDialog
+          key={openedLog.id}
+          fuelLog={openedLog}
           fuelLogs={fuelLogs}
           vehicleInitialOdometer={vehicleInitialOdometer}
           cumulativeDistanceKm={
-            cumulativeDistanceByLogId.get(fuelLog.id) ?? fuelLog.distanceKm
+            cumulativeDistanceByLogId.get(openedLog.id) ?? openedLog.distanceKm
           }
-          efficiency={efficiencyByLogId.get(fuelLog.id) ?? null}
+          efficiency={efficiencyByLogId.get(openedLog.id) ?? null}
           knownGasStations={knownGasStations}
           pickerGasStations={pickerGasStations}
           gasStationBrands={gasStationBrands}
-          selectionMode={selectionMode}
-          selected={selectedIds.has(fuelLog.id)}
-          onToggleSelect={() => toggleSelect(fuelLog.id)}
           kakeiboEnabled={kakeiboEnabled}
+          onClose={() => setOpenedId(null)}
         />
-      ))}
+      )}
     </section>
   );
 }

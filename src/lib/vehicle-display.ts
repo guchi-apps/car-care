@@ -20,6 +20,16 @@ export function formatDriveType(
   return DRIVE_TYPE_LABELS[driveType];
 }
 
+/** 表の列など幅の狭い場所で使う「2026/11/28」形式。 */
+export function formatDateSlashJa(date: Date): string {
+  return new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Tokyo",
+  }).format(date);
+}
+
 export function formatDateJa(date: Date): string {
   return new Intl.DateTimeFormat("ja-JP", {
     year: "numeric",
