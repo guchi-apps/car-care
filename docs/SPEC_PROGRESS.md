@@ -133,6 +133,7 @@
 | `develop` で開発 → `main` で安定版 | ✅ | 機能は Issue ごとの `issue-<番号>` ブランチ → `develop`。`develop` → `main` はバージョン bump PR（`release/vX.Y.Z`）を経て `release-main/vX.Y.Z` の PR で行う（`release-develop-to-main.yml`。`main` へのマージは人間が手動で行う）。issue-deck の画面からの新方式（候補作成 `release-rc/<番号>` → 公開準備 → 本番反映）にも caller が対応済み（#251） |
 | `main` マージ時 GitHub Actions デプロイ | ✅ | `deploy.yml`。稼働中 |
 | `main` マージ時 Git tag / GitHub Release | ✅ | `package.json` version から `v*` タグを自動作成し、デプロイ成功後に Release を作る。バージョンを据え置いたままの `main` 向け PR は `version-tag-check.yml` が落とす |
+| 本番プロセスのメモリ上限 | ✅ | `ecosystem.config.js` の `node_args` で old 領域（128MB）と新世代（`--max-semi-space-size=8`）を両方絞る。old だけだと新世代の広がりでヒープ確保量が上限に張り付き、フルGCが連発して RSS が増え続ける（#324） |
 
 デプロイ手順（workflow）: tag → build → deploy →（成功時のみ）release。build で `npm run build:ci` → VPS の `app-deploy-gate` へ `upload`・`env`・`deploy`（gate が `.env` 同期 → `npm ci` → `deploy/pre-migrate.sh` → `prisma migrate deploy` → pm2 再起動 → 稼働版の照合。#259）
 
@@ -232,6 +233,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-06 | 本番のメモリ使用量を調べ、`next start` の Node に新世代ヒープの上限（`--max-semi-space-size=8`）を足した。old 領域だけを 128MB に絞った状態ではフルGCが連発して RSS が増え続けていた（本番ビルドの実測で RSS 227MB→170MB・フルGC 1705回→14回）。StatusHub のスクリーンショットの 1.2GB はデプロイ中（gate の `npm ci` 等）の一時的な値だった（#324） |
 | 2026-12-06 | スマホのフッターを、画面下端から浮くカプセル形の半透明（リキッドグラス風・ハンバーガーボタンと同じ材質）にし、選択中の項目を淡いカプセルで示すようにした。ページ下部の余白もフッターの高さに合わせた（lg 未満）（#327） |
 | 2026-12-06 | ヘッダーの帯を無くし、画面左上に半透明（リキッドグラス風）のハンバーガーボタンだけを浮かせた（lg 未満）。画面名・戻るリンクは本文の先頭へ、アカウント表示とログアウトはメニュー下部へ移した。開いたメニューもガラス風。iOS アプリの時計まわりの色（`HeaderBand`）は画面の背景色に合わせた（TestFlight 配布で反映）（#326） |
 | 2026-12-06 | 各画面の左上の見出し（「← ホーム」・画面名・車名）を無くし、右上に車アイコンのボタンを浮かせた。押すと使用中の車両の情報（名前・燃料・車検満了・ナンバー）と車両管理へのリンクのパネルが開く。車両の詳細・編集・削除ページの戻るリンクは本文の上端に残し、編集ページには対象の車名を本文へ出す（`vehicle-info-button.tsx`）（#332） |
