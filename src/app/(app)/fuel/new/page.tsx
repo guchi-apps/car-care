@@ -87,6 +87,7 @@ export default async function FuelNewPage() {
         ) : (
           <FuelForm
             vehicleId={activeVehicle.id}
+            fuelLogs={clientFuelLogs ?? []}
             previousOdometer={previousOdometer}
             knownGasStations={knownGasStations}
             pickerGasStations={pickerGasStations}

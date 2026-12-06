@@ -2,7 +2,7 @@
 
 > **他 Agent 向け:** 本ファイルが仕様書（Discord通知機能追加版）に対する実装状況の正本です。  
 > 機能追加・デプロイ完了時は **必ず本ファイルを更新** してください。  
-> **最終更新:** 2026-12-05
+> **最終更新:** 2026-12-06
 
 ## ステータス凡例
 
@@ -88,9 +88,9 @@
 
 | 要件 | 状態 |
 |------|------|
-| 給油入力フォーム | ✅ | `/fuel/new` 入力・登録後確認画面・一覧・編集・削除・まとめて削除・登録済み店舗クイック選択・入力時の燃費自動計算表示 |
+| 給油入力フォーム | ✅ | `/fuel/new` 入力・登録後確認画面・一覧・編集・削除・まとめて削除・登録済み店舗クイック選択・入力時の燃費自動計算表示。燃費は前回の満タン以降の走行距離と給油量を合算して満タン給油ごとに出し、サマリー・グラフ・履歴・入力・確認画面で共通（`src/lib/fuel-stats.ts`、#317） |
 | 登録店舗管理（設定画面） | ✅ | `registered-gas-station-settings.tsx`, `registered_gas_stations` テーブル |
-| ダッシュボード（走行距離・燃費サマリー、燃費/単価/月別走行距離グラフ） | ✅ | `fuel-dashboard.tsx`, `FuelSummary`, `scrollable-trend-line-chart.tsx`, `monthly-distance-chart.tsx`, `fuel-price-trend-chart.tsx`, `fuel-efficiency-trend-chart.tsx` |
+| ダッシュボード（サマリー、燃費/単価グラフ） | ✅ | `fuel-dashboard.tsx`, `FuelSummary`, `scrollable-trend-line-chart.tsx`, `fuel-price-trend-chart.tsx`, `fuel-efficiency-trend-chart.tsx`。サマリーは直近の燃費（平均との差）・直近の単価（前回との差）・総走行距離・前回の給油（経過日数）の4項目。燃費グラフに全期間の平均線。月別走行距離グラフは廃止（#315） |
 | 周辺ガソリンスタンド検索（Geolocation） | ✅ | `gas-station-map-picker.tsx`, `/api/gas-stations`（半径3km検索・近い順10件表示・中心地点の手動店舗登録・地図折りたたみ） |
 | 登録済み店舗の現在地からの距離表示 | ✅ | `registered-gas-station-picker.tsx`, `/api/registered-gas-stations/nearby`（保存座標または OSM 座標から距離計算） |
 | 家計簿（Zaim）へ給油を支出として自動登録 | ✅ | `src/lib/kakeibo/`, `kakeibo-settings.tsx`。給油記録を Asset Manager の `POST /api/receipts/import` へ送り、Zaim への登録は Asset Manager 側（AIDE 経由の Zaim Web 版）が行う。履歴からの手動送信・二重送信防止つき（#26・#141） |

@@ -11,6 +11,7 @@ type SerializableFuelEfficiencyPoint = Omit<FuelEfficiencyPoint, "date"> & {
 
 type FuelEfficiencyTrendChartProps = {
   efficiencyHistory: SerializableFuelEfficiencyPoint[];
+  averageEfficiency: number | null;
 };
 
 function formatEfficiencyTick(value: number): string {
@@ -22,6 +23,7 @@ function formatEfficiencyTick(value: number): string {
 
 export function FuelEfficiencyTrendChart({
   efficiencyHistory,
+  averageEfficiency,
 }: FuelEfficiencyTrendChartProps) {
   const points = useMemo(
     () =>
@@ -40,6 +42,7 @@ export function FuelEfficiencyTrendChart({
       formatYTick={formatEfficiencyTick}
       colorClassName="text-emerald-500"
       minValueRange={1}
+      referenceValue={averageEfficiency ?? undefined}
     />
   );
 }

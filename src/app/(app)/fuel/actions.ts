@@ -24,11 +24,12 @@ import {
   createFuelLog,
   deleteFuelLog,
   deleteFuelLogs,
+  listFuelLogsForVehicle,
   updateFuelLog,
   type FuelLogInput,
 } from "@/lib/fuel-logs";
 import { upsertRegisteredGasStationFromFuelLog } from "@/lib/registered-gas-stations";
-import { computeFuelEfficiencyForLog } from "@/lib/fuel-stats";
+import { computeFuelEfficiencyByLogId } from "@/lib/fuel-stats";
 import { getVehicleForUser } from "@/lib/vehicles";
 import { isKakeiboAvailableFor } from "@/lib/kakeibo/config";
 import { getKakeiboSettingView } from "@/lib/kakeibo/settings";
@@ -413,6 +414,17 @@ export async function createFuelLogAction(
     // （家計簿の都合で車の記録を落とさない）。
     const kakeibo = await scheduleKakeiboSend(userId, user.email, created.id);
 
+    // 燃費は前回の満タン以降の記録と合わせて出す。記録は保存済みなので、
+    // ここで失敗しても登録は成功とし、燃費の表示だけを省く（#177 と同じ理由）。
+    let fuelEfficiency: number | null = null;
+    try {
+      const logs = (await listFuelLogsForVehicle(userId, vehicleId)) ?? [];
+      fuelEfficiency =
+        computeFuelEfficiencyByLogId(logs).get(created.id) ?? null;
+    } catch (error) {
+      console.error("[fuel] 燃費の計算に失敗:", error);
+    }
+
     revalidatePath("/fuel");
     revalidatePath("/fuel/new");
     revalidatePath("/settings");
@@ -432,11 +444,7 @@ export async function createFuelLogAction(
         totalCost: parsed.data.totalCost,
         isFull: parsed.data.isFull,
         gasStationName: parsed.data.gasStationName,
-        fuelEfficiency: computeFuelEfficiencyForLog({
-          isFull: parsed.data.isFull,
-          distanceKm: parsed.data.distanceKm,
-          fuelAmount: parsed.data.fuelAmount,
-        }),
+        fuelEfficiency,
       },
     };
   } catch {
