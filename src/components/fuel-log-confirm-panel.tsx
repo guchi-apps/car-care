@@ -21,6 +21,8 @@ type FuelLogConfirmPanelProps = {
   summary: FuelLogRegisteredSummary;
   kakeibo?: KakeiboSendResult;
   onRecordAnother?: () => void;
+  /** モーダル内では「給油一覧へ」の代わりにモーダルを閉じる。 */
+  onClose?: () => void;
 };
 
 /**
@@ -125,6 +127,7 @@ export function FuelLogConfirmPanel({
   summary,
   kakeibo,
   onRecordAnother,
+  onClose,
 }: FuelLogConfirmPanelProps) {
   const date = new Date(summary.date);
 
@@ -202,9 +205,19 @@ export function FuelLogConfirmPanel({
       )}
 
       <div className="mt-4 flex gap-2">
-        <Link href="/fuel" className="app-btn-primary min-h-11 flex-1 text-center text-sm">
-          給油一覧へ
-        </Link>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="app-btn-primary min-h-11 flex-1 text-center text-sm"
+          >
+            給油一覧へ
+          </button>
+        ) : (
+          <Link href="/fuel" className="app-btn-primary min-h-11 flex-1 text-center text-sm">
+            給油一覧へ
+          </Link>
+        )}
         {onRecordAnother && (
           <button
             type="button"

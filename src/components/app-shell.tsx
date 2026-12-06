@@ -4,6 +4,10 @@ import { createContext, useCallback, useContext, useState } from "react";
 
 import { AppBottomNav } from "@/components/app-bottom-nav";
 import { AppSidebar, type SidebarUser } from "@/components/app-sidebar";
+import {
+  VehicleInfoButton,
+  type VehicleInfo,
+} from "@/components/vehicle-info-button";
 
 type SidebarContextValue = {
   openSidebar: () => void;
@@ -22,9 +26,11 @@ export function useSidebar() {
 export function AppShell({
   children,
   user,
+  activeVehicle,
 }: {
   children: React.ReactNode;
   user: SidebarUser | null;
+  activeVehicle: VehicleInfo | null;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -41,6 +47,7 @@ export function AppShell({
       <div className="flex min-h-full">
         <AppSidebar open={sidebarOpen} onClose={closeSidebar} user={user} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <VehicleInfoButton vehicle={activeVehicle} />
         <AppBottomNav />
       </div>
     </SidebarContext.Provider>

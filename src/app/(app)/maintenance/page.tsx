@@ -17,16 +17,12 @@ import {
   buildMaintenanceChartData,
   computeMaintenanceSchedule,
 } from "@/lib/maintenance-stats";
-import { getVehicleSubtitle } from "@/lib/vehicle-display";
 import { getActiveVehicle } from "@/lib/vehicles";
 
 export default async function MaintenancePage() {
   const user = await getCurrentUser();
   const userId = user?.id;
   const activeVehicle = userId ? await getActiveVehicle(userId) : null;
-  const vehicleSubtitle = activeVehicle
-    ? getVehicleSubtitle(activeVehicle)
-    : null;
 
   const categories = userId ? await ensureMaintenanceCategoriesForUser(userId) : [];
 
@@ -72,12 +68,6 @@ export default async function MaintenancePage() {
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title="メンテナンス"
-        subtitle={
-          activeVehicle
-            ? `${activeVehicle.name}${vehicleSubtitle ? `（${vehicleSubtitle}）` : ""}`
-            : "カテゴリ別の整備履歴"
-        }
-        showHomeLink
       />
 
       <AppPage className="space-y-6">

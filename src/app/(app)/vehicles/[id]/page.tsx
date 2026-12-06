@@ -19,7 +19,6 @@ export default async function VehicleDetailPage({
     <main className="flex min-h-full flex-1 flex-col">
       <AppHeader
         title={vehicle.name}
-        subtitle="車両詳細"
         backHref="/vehicles"
         backLabel="車両一覧"
       />
