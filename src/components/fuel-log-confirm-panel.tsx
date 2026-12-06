@@ -33,8 +33,8 @@ type FuelLogConfirmPanelProps = {
  * 自動送信は応答を待たずに走るため（`fuel/actions.ts` の `scheduleKakeiboSend`）、
  * 保存直後は `queued` になる。その間は読み取り専用の確認を数秒おきに呼び、受け付けられたら
  * 自動で完了表示へ切り替える（送信はしない）。時間切れ後の「送信状況を確認」も同じ読み取り。
- * 再送は失敗時の「もう一度送信」だけ。送信済みなら Asset Manager 側が重複として返すので
- * 二重登録にはならない。
+ * 再送は失敗時と時間切れ後（`after()` の自動送信が失敗して未受付のままになりうる）の
+ * 「もう一度送信」。送信済みなら Asset Manager 側が重複として返すので二重登録にはならない。
  */
 const POLL_INTERVAL_MS = 3000;
 const POLL_TIMEOUT_MS = 90_000;
@@ -175,14 +175,24 @@ function KakeiboResultRow({
           {result.message ? `（${result.message}）` : ""}
         </p>
         {result.status === "queued" && (
-          <button
-            type="button"
-            onClick={handleCheck}
-            disabled={checking}
-            className="app-btn-secondary mt-2 min-h-9 py-1.5 text-sm"
-          >
-            {checking ? "確認中..." : "送信状況を確認"}
-          </button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleCheck}
+              disabled={checking || sending}
+              className="app-btn-secondary min-h-9 py-1.5 text-sm"
+            >
+              {checking ? "確認中..." : "送信状況を確認"}
+            </button>
+            <button
+              type="button"
+              onClick={handleSend}
+              disabled={sending || checking}
+              className="app-btn-secondary min-h-9 py-1.5 text-sm"
+            >
+              {sending ? "送信中..." : "もう一度送信"}
+            </button>
+          </div>
         )}
       </div>
     );
