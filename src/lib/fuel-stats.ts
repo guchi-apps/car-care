@@ -71,17 +71,6 @@ function toNumber(value: NumericLike): number {
   return Number(value);
 }
 
-function sortLogsAsc(logs: FuelLogLike[]): FuelLogLike[] {
-  return [...logs].sort((a, b) => {
-    const dateDiff = a.date.getTime() - b.date.getTime();
-    if (dateDiff !== 0) {
-      return dateDiff;
-    }
-
-    return toNumber(a.distanceKm) - toNumber(b.distanceKm);
-  });
-}
-
 type EfficiencyLog = {
   id?: string;
   date: Date;
@@ -274,7 +263,7 @@ export function getGasStationLabel(
 }
 
 export function computePriceTrend(logs: FuelLogLike[]): PriceTrendPoint[] {
-  const sorted = sortLogsAsc(logs);
+  const sorted = [...logs].sort(compareFillOrder);
 
   return sorted.map((log) => ({
     date: log.date,

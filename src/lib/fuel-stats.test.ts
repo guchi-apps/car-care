@@ -144,6 +144,8 @@ test("直近と前回は給油した順で決め、経過日数は日本時間�
   );
 
   assert.equal(stats.latestPricePerLiter, 165);
+  // 単価グラフの最後の点と一致する
+  assert.equal(stats.priceTrend.at(-1)?.pricePerLiter, 165);
   assert.equal(stats.priceDiffFromPrevious, -3);
   assert.equal(stats.daysSinceLatestFill, 8);
   assert.equal(stats.efficiencyDiffFromAverage, 0);
