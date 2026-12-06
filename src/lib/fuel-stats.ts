@@ -106,6 +106,10 @@ type FillSegment<T> = {
   distanceKm: number;
   fuelAmount: number;
   kmPerLiter: number;
+  /** 区間の始まりに満タン給油があるか。無ければ最初の記録からの合算 */
+  hasPreviousFull: boolean;
+  /** 区間で合算した記録の件数（締めの満タンを含む） */
+  fillCount: number;
 };
 
 /**
@@ -119,10 +123,13 @@ function computeFillSegments<T extends EfficiencyLog>(
   const segments: FillSegment<T>[] = [];
   let distanceKm = 0;
   let fuelAmount = 0;
+  let fillCount = 0;
+  let hasPreviousFull = false;
 
   for (const log of [...logs].sort(compareFillOrder)) {
     distanceKm += toNumber(log.distanceKm);
     fuelAmount += toNumber(log.fuelAmount);
+    fillCount += 1;
 
     if (!log.isFull) {
       continue;
@@ -134,11 +141,15 @@ function computeFillSegments<T extends EfficiencyLog>(
         distanceKm,
         fuelAmount,
         kmPerLiter: distanceKm / fuelAmount,
+        hasPreviousFull,
+        fillCount,
       });
     }
 
     distanceKm = 0;
     fuelAmount = 0;
+    fillCount = 0;
+    hasPreviousFull = true;
   }
 
   return segments;
@@ -312,7 +323,7 @@ export function computePriceTrendsByStation(
 export function computeFuelEfficiencyForLog(
   log: EfficiencyLog,
   otherLogs: EfficiencyLog[],
-): { kmPerLiter: number; distanceKm: number; fuelAmount: number } | null {
+): Omit<FillSegment<EfficiencyLog>, "log"> | null {
   if (
     !log.isFull ||
     Number.isNaN(log.date.getTime()) ||
@@ -333,8 +344,9 @@ export function computeFuelEfficiencyForLog(
     return null;
   }
 
-  const { kmPerLiter, distanceKm, fuelAmount } = segment;
-  return { kmPerLiter, distanceKm, fuelAmount };
+  const { kmPerLiter, distanceKm, fuelAmount, hasPreviousFull, fillCount } =
+    segment;
+  return { kmPerLiter, distanceKm, fuelAmount, hasPreviousFull, fillCount };
 }
 
 /** 日本時間の暦日で数えた経過日数。 */

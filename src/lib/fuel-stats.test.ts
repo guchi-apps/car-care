@@ -83,6 +83,31 @@ test("入力中の新しい記録も直前の満タンでない給油を合算�
   assert.equal(result?.kmPerLiter, 400 / 30);
 });
 
+test("以前の満タンの有無と合算した件数を返す", () => {
+  const draft = {
+    date: new Date(Date.UTC(2026, 0, 2, 3)),
+    distanceKm: 200,
+    fuelAmount: 20,
+    isFull: true,
+  };
+
+  const first = computeFuelEfficiencyForLog(draft, []);
+  assert.equal(first?.hasPreviousFull, false);
+  assert.equal(first?.fillCount, 1);
+
+  const afterPartial = computeFuelEfficiencyForLog(draft, [
+    { ...draft, date: new Date(Date.UTC(2026, 0, 1, 3)), isFull: false },
+  ]);
+  assert.equal(afterPartial?.hasPreviousFull, false);
+  assert.equal(afterPartial?.fillCount, 2);
+
+  const afterFull = computeFuelEfficiencyForLog(draft, [
+    { ...draft, date: new Date(Date.UTC(2026, 0, 1, 3)) },
+  ]);
+  assert.equal(afterFull?.hasPreviousFull, true);
+  assert.equal(afterFull?.fillCount, 1);
+});
+
 test("編集中の記録は保存済みの値でなく入力値で計算する", () => {
   const result = computeFuelEfficiencyForLog(
     { ...issueExample[2], fuelAmount: 40 },
