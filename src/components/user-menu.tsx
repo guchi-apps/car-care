@@ -37,7 +37,7 @@ function UserAvatar({
 
   return (
     <span
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-sm font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-blue-200"
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent-text dark:bg-accent/25"
       aria-hidden="true"
     >
       {initial}

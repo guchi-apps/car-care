@@ -22,7 +22,7 @@ export function HomeWelcomeCard({
   return (
     <section className="app-card overflow-hidden">
       <div className="flex items-start gap-4">
-        <AppIconBadge name="car" tone="blue" />
+        <AppIconBadge name="car" tone="accent" />
         <div className="min-w-0 flex-1">
           <h2 className="app-section-title">
             ようこそ{userName ? `、${userName}さん` : ""}

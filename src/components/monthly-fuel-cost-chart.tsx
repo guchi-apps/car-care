@@ -40,7 +40,7 @@ export function MonthlyFuelCostChart({ items }: MonthlyFuelCostChartProps) {
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="mt-3 w-full text-center text-sm font-medium text-blue-600 transition hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+          className="mt-3 w-full text-center text-sm font-medium text-accent-text transition hover:opacity-80"
         >
           さらに表示
         </button>

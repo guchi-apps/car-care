@@ -7,8 +7,10 @@
   --surface-muted: #f8fafc;
   --muted: #64748b;
   --border: #e2e8f0;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
+  --accent: #3f5069;
+  --accent-hover: #35445a;
+  /* 文字に使うアクセント色。ダークの --accent は暗い面の上の小さい文字だと読みにくいため分ける（#309） */
+  --accent-text: #3f5069;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,8 +21,9 @@
     --surface-muted: #172033;
     --muted: #94a3b8;
     --border: #334155;
-    --accent: #3b82f6;
-    --accent-hover: #60a5fa;
+    --accent: #5f779d;
+    --accent-hover: #7288ae;
+    --accent-text: #a3b4d0;
   }
 }
 
@@ -33,6 +36,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

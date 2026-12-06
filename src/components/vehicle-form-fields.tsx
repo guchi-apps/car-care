@@ -39,8 +39,8 @@ export function VehicleFormFields({
         />
       </div>
 
-      <fieldset className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-800 dark:bg-blue-950/30">
-        <legend className="px-1 text-sm font-medium text-blue-900 dark:text-blue-300">
+      <fieldset className="space-y-4 rounded-xl border border-accent/30 bg-accent/5 p-4 dark:border-accent/40 dark:bg-accent/10">
+        <legend className="px-1 text-sm font-medium text-accent-text">
           推奨項目
         </legend>
 
@@ -249,7 +249,7 @@ export function VehicleFormFields({
           name="isActive"
           type="checkbox"
           defaultChecked={vehicle?.isActive ?? true}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-500 dark:bg-slate-700"
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-accent dark:border-slate-500 dark:bg-slate-700"
         />
         <span className="text-sm text-slate-700 dark:text-slate-300">
           <span className="font-medium">使用中の車両として設定</span>
