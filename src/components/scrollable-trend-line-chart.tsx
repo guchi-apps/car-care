@@ -16,6 +16,8 @@ type ScrollableTrendLineChartProps = {
   formatYTick: (value: number) => string;
   colorClassName?: string;
   minValueRange?: number;
+  /** 横方向の基準線（平均など）。points の値の範囲内で指定する */
+  referenceValue?: number;
 };
 
 const PADDING_LEFT = 52;
@@ -78,6 +80,7 @@ export function ScrollableTrendLineChart({
   formatYTick,
   colorClassName = "text-amber-500",
   minValueRange = 1,
+  referenceValue,
 }: ScrollableTrendLineChartProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(360);
@@ -237,6 +240,26 @@ export function ScrollableTrendLineChart({
                 />
               );
             })}
+
+            {referenceValue !== undefined && (
+              <line
+                x1={PADDING_LEFT}
+                y1={
+                  PADDING_TOP +
+                  plotHeight -
+                  ((referenceValue - minValue) / valueRange) * plotHeight
+                }
+                x2={PADDING_LEFT + chartPlotWidth}
+                y2={
+                  PADDING_TOP +
+                  plotHeight -
+                  ((referenceValue - minValue) / valueRange) * plotHeight
+                }
+                className="stroke-slate-500 dark:stroke-slate-400"
+                strokeWidth="1.5"
+                strokeDasharray="6 4"
+              />
+            )}
 
             {sortedPoints.length > 1 && (
               <polyline
