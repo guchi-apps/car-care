@@ -2,17 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
-import {
-  deleteMaintenanceLogAction,
-  deleteMaintenanceLogsAction,
-  updateMaintenanceLogAction,
-  type MaintenanceActionState,
-} from "@/app/(app)/maintenance/actions";
+import { deleteMaintenanceLogsAction } from "@/app/(app)/maintenance/actions";
 import { AppIconBadge } from "@/components/app-icon";
 import { DeleteConfirmPanel } from "@/components/delete-confirm-panel";
-import { MaintenanceFormFields } from "@/components/maintenance-form-fields";
+import { MaintenanceLogDetailDialog } from "@/components/maintenance-log-detail-dialog";
 import { formatCurrency } from "@/lib/fuel-display";
 import type { MaintenanceCategoryRecord } from "@/lib/maintenance-category-types";
 import {
@@ -20,149 +15,76 @@ import {
   getMaintenanceCategoryColorStyleById,
 } from "@/lib/maintenance-category-colors";
 import type { MaintenanceLogClientRecord } from "@/lib/maintenance-types";
-import { formatDateJa, formatOdometer } from "@/lib/vehicle-display";
+import { formatDateJa, formatDateSlashJa, formatOdometer } from "@/lib/vehicle-display";
 
 type MaintenanceListProps = {
   maintenanceLogs: MaintenanceLogClientRecord[];
   categories: MaintenanceCategoryRecord[];
 };
 
-const initialState: MaintenanceActionState = { ok: false };
+const headCellClass =
+  "border-b border-border bg-surface-muted px-3 py-2.5 text-xs font-semibold text-muted";
+const cellClass = "h-13 border-b border-border px-3 py-2 group-last:border-b-0";
+const stickyDateClass = "sticky z-10 shadow-[1px_0_0_var(--border)]";
 
-function MaintenanceEditForm({
+function MaintenanceLogRow({
   maintenanceLog,
-  categories,
-  onCancel,
-}: {
-  maintenanceLog: MaintenanceLogClientRecord;
-  categories: MaintenanceCategoryRecord[];
-  onCancel: () => void;
-}) {
-  const router = useRouter();
-  const boundAction = updateMaintenanceLogAction.bind(null, maintenanceLog.id);
-  const [state, formAction, pending] = useActionState(boundAction, initialState);
-
-  useEffect(() => {
-    if (state.ok) {
-      router.refresh();
-      onCancel();
-    }
-  }, [state.ok, onCancel, router]);
-
-  return (
-    <form
-      action={formAction}
-      className="mt-4 space-y-4 border-t border-slate-100 pt-4 dark:border-slate-700"
-    >
-      <MaintenanceFormFields
-        maintenanceLog={maintenanceLog}
-        categories={categories}
-        idPrefix={`edit-${maintenanceLog.id}`}
-      />
-
-      {state.error && <p className="app-alert-error">{state.error}</p>}
-
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={pending} className="app-btn-primary">
-          {pending ? "保存中..." : "保存"}
-        </button>
-        <button type="button" onClick={onCancel} className="app-btn-secondary">
-          キャンセル
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function MaintenanceLogCard({
-  maintenanceLog,
-  categories,
   categoryColorIndexById,
   selectionMode,
   selected,
-  onToggleSelect,
+  onActivate,
 }: {
   maintenanceLog: MaintenanceLogClientRecord;
-  categories: MaintenanceCategoryRecord[];
   categoryColorIndexById: Map<string, number>;
   selectionMode: boolean;
   selected: boolean;
-  onToggleSelect: () => void;
+  /** 通常は詳細を開き、まとめて削除中は選択を切り替える。 */
+  onActivate: () => void;
 }) {
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const date = formatDateSlashJa(maintenanceLog.date);
   const categoryColorStyle = getMaintenanceCategoryColorStyleById(
     maintenanceLog.categoryId,
     categoryColorIndexById,
   );
 
-  function handleDeleteClick() {
-    setDeleteError(null);
-    setConfirmingDelete(true);
-  }
-
-  function handleDeleteCancel() {
-    if (deleting) {
-      return;
-    }
-    setConfirmingDelete(false);
-    setDeleteError(null);
-  }
-
-  async function handleDeleteConfirm() {
-    setDeleting(true);
-    setDeleteError(null);
-
-    const result = await deleteMaintenanceLogAction(maintenanceLog.id);
-
-    if (!result.ok) {
-      setDeleteError(result.error ?? "削除に失敗しました");
-      setDeleting(false);
-      return;
-    }
-
-    router.refresh();
-  }
-
   return (
-    <article
-      className={`app-card p-5 ${
-        selectionMode && selected ? "border-accent" : ""
+    <tr
+      onClick={onActivate}
+      className={`group cursor-pointer ${
+        selected
+          ? "[&>td]:bg-surface-muted"
+          : "[&>td]:bg-surface hover:[&>td]:bg-surface-muted"
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          {selectionMode && (
-            <label className="mt-0.5 flex shrink-0 cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={selected}
-                onChange={onToggleSelect}
-                className="h-4 w-4 rounded border-slate-300 accent-accent dark:border-slate-600 dark:bg-slate-700"
-                aria-label={`${formatDateJa(maintenanceLog.date)}の記録を選択`}
-              />
-            </label>
-          )}
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {formatDateJa(maintenanceLog.date)}
-            </p>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {formatOdometer(maintenanceLog.odometer)}
-            </p>
-          </div>
-        </div>
-        <div className="text-right">
-          <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            {formatCurrency(maintenanceLog.cost)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
+      {selectionMode && (
+        <td className={`${cellClass} sticky left-0 z-10 w-11 min-w-11`}>
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onActivate}
+            onClick={(event) => event.stopPropagation()}
+            className="block h-4 w-4 rounded border-slate-300 accent-accent dark:border-slate-600 dark:bg-slate-700"
+            aria-label={`${formatDateJa(maintenanceLog.date)}の記録を選択`}
+          />
+        </td>
+      )}
+      <td
+        className={`${cellClass} ${stickyDateClass} ${selectionMode ? "left-11" : "left-0"}`}
+      >
+        {selectionMode ? (
+          date
+        ) : (
+          // 行のクリックはキーボードで操作できないため、日付をボタンにする。
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="block cursor-pointer text-left font-medium"
+          >
+            {date}
+          </button>
+        )}
+      </td>
+      <td className={cellClass}>
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
           style={{
@@ -177,50 +99,17 @@ function MaintenanceLogCard({
           />
           {maintenanceLog.categoryName}
         </span>
-      </div>
-
-      {maintenanceLog.notes && (
-        <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-400">
-          {maintenanceLog.notes}
-        </p>
-      )}
-
-      {!editing && !selectionMode && !confirmingDelete && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="app-btn-secondary"
-          >
-            編集
-          </button>
-          <button type="button" onClick={handleDeleteClick} className="app-btn-danger">
-            削除
-          </button>
-        </div>
-      )}
-
-      {confirmingDelete && (
-        <div className="mt-4">
-          <DeleteConfirmPanel
-            title="このメンテナンス記録を削除しますか？"
-            description={`${formatDateJa(maintenanceLog.date)}の記録（${formatCurrency(maintenanceLog.cost)}）を削除します。この操作は取り消せません。`}
-            deleting={deleting}
-            error={deleteError}
-            onCancel={handleDeleteCancel}
-            onConfirm={handleDeleteConfirm}
-          />
-        </div>
-      )}
-
-      {editing && (
-        <MaintenanceEditForm
-          maintenanceLog={maintenanceLog}
-          categories={categories}
-          onCancel={() => setEditing(false)}
-        />
-      )}
-    </article>
+      </td>
+      <td className={`${cellClass} text-right font-semibold`}>
+        {formatCurrency(maintenanceLog.cost)}
+      </td>
+      <td className={`${cellClass} text-right`}>
+        {formatOdometer(maintenanceLog.odometer)}
+      </td>
+      <td className={`${cellClass} max-w-48 truncate`}>
+        {maintenanceLog.notes?.replace(/\s+/g, " ") || "—"}
+      </td>
+    </tr>
   );
 }
 
@@ -235,6 +124,7 @@ export function MaintenanceList({
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [openedId, setOpenedId] = useState<string | null>(null);
 
   const categoryColorIndexById = useMemo(
     () => buildMaintenanceCategoryColorIndexById(categories),
@@ -260,6 +150,9 @@ export function MaintenanceList({
       (log) => log.categoryId === selectedCategoryId,
     );
   }, [maintenanceLogs, selectedCategoryId]);
+
+  // 削除などで一覧から消えた記録は、詳細も閉じた扱いになる。
+  const openedLog = maintenanceLogs.find((log) => log.id === openedId);
 
   const selectedCount = selectedIds.size;
   const allSelected =
@@ -493,17 +386,57 @@ export function MaintenanceList({
           このカテゴリの整備記録はありません
         </p>
       ) : (
-        filteredLogs.map((maintenanceLog) => (
-          <MaintenanceLogCard
-            key={maintenanceLog.id}
-            maintenanceLog={maintenanceLog}
-            categories={categories}
-            categoryColorIndexById={categoryColorIndexById}
-            selectionMode={selectionMode}
-            selected={selectedIds.has(maintenanceLog.id)}
-            onToggleSelect={() => toggleSelect(maintenanceLog.id)}
-          />
-        ))
+        <div className="app-card overflow-hidden p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full border-separate border-spacing-0 text-sm whitespace-nowrap tabular-nums">
+              <thead>
+                <tr>
+                  {selectionMode && (
+                    <th className={`${headCellClass} sticky left-0 z-10`}>
+                      <span className="sr-only">選択</span>
+                    </th>
+                  )}
+                  <th
+                    className={`${headCellClass} ${stickyDateClass} text-left ${selectionMode ? "left-11" : "left-0"}`}
+                  >
+                    日付
+                  </th>
+                  <th className={`${headCellClass} text-left`}>カテゴリ</th>
+                  <th className={`${headCellClass} text-right`}>金額</th>
+                  <th className={`${headCellClass} text-right`}>走行距離</th>
+                  <th className={`${headCellClass} text-left`}>メモ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLogs.map((maintenanceLog) => (
+                  <MaintenanceLogRow
+                    key={maintenanceLog.id}
+                    maintenanceLog={maintenanceLog}
+                    categoryColorIndexById={categoryColorIndexById}
+                    selectionMode={selectionMode}
+                    selected={selectionMode && selectedIds.has(maintenanceLog.id)}
+                    onActivate={() => {
+                      if (!selectionMode) {
+                        setOpenedId(maintenanceLog.id);
+                      } else if (!bulkDeleting) {
+                        toggleSelect(maintenanceLog.id);
+                      }
+                    }}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {openedLog && (
+        <MaintenanceLogDetailDialog
+          key={openedLog.id}
+          maintenanceLog={openedLog}
+          categories={categories}
+          onClose={() => setOpenedId(null)}
+        />
       )}
     </section>
   );
