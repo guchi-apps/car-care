@@ -1,17 +1,17 @@
 name: Claude Conflict Resolve
 
 # develop向けPRがdevelopとの間でコンフリクトした際、Claude Codeが解消を試みるワークフローの、
-# car-care側のトリガー定義。これが無いと、コンフリクトのたびに人がIssueへ
-# `@claude コンフリクトを解消して`とコメントする必要がある（guchi-apps/issue-deck#315）。
+# car-care側のトリガー定義。これが無いと、コンフリクトのたびに人が解消を
+# 指示する必要がある（guchi-apps/issue-deck#315）。
 #
 # ジョブ本体（detect-conflicts / resolve-conflicts）は持たず、issue-deckの再利用可能
 # ワークフローを`uses:`で参照するだけにしている（issue-deck#1066・#1090）。技術スタックの差は
 # with:のinputsで吸収する。
 #
 # 参照はタグ固定にする。@developを参照するとissue-deck側の不具合が即座に波及するため。
-# `uses:`のタグと`prompts-ref`は必ず同じ値にする（claude-issue-dispatch.ymlと同じ理由。
-# `prompts-ref`を空にすると呼び出し元＝car-careの.github/prompts/を読みに行き、car-careは
-# それを持たないためClaudeステップで落ちる）。
+# `uses:`のタグと`prompts-ref`は必ず同じ値にする（`uses:`だけ上げると、新しいワークフローで
+# 古いプロンプトが動く）。`prompts-ref`を空にすると呼び出し元＝car-careの.github/prompts/を
+# 読みに行き、car-careはそれを持たないためClaudeステップで落ちる。
 #
 # トリガー(`on:`)はジョブ本体と違って各リポジトリのcallerが持つコピーなので、issue-deck側で
 # 直しても波及しない。issue-deck側のトリガーを変えたときはこのファイルも合わせて直す
@@ -68,7 +68,7 @@ jobs:
   conflict-resolve:
     uses: guchi-apps/issue-deck/.github/workflows/reusable-claude-conflict-resolve.yml@workflows/v59
     with:
-      # car-careはNext.js + Prisma + MariaDBのため node-db（claude-issue-dispatch.ymlと揃える）。
+      # car-careはNext.js + Prisma + MariaDBのため node-db。
       runtime-setup: node-db
       # package-lock.json のため npm（inputsの既定値と同じだが、判断の根拠を残すため明示する）。
       package-manager: npm

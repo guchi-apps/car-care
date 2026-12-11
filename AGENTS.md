@@ -247,11 +247,15 @@ gate のアプリ名は置き場（`/home/github-user/apps/<名前>`）の名前
 - **`MIGRATE_*` が未設定の環境では通常ユーザーへフォールバックする。** Secrets を持たない fork や
   検証用リポジトリでもデプロイ手順が壊れないようにするため
 
-# マルチエージェント運用（GitHub Actions 無人実行）
+# マルチエージェント運用
 
-`@claude` コメントを起点に、計画提示〜実装〜develop向けPR作成までを GitHub Actions 上で無人実行する。
+Issue の計画・実装・develop向けPR作成は、issue-deck の画面からホスト上のセッションで行う。
+`@claude` コメントから GitHub Actions で実装する経路（`claude-issue-dispatch.yml`）は廃止した
+（guchi-apps/issue-deck#4680・car-care#364）。**呼び先がもう無いので、復活させない。**
+
+GitHub Actions に残るのは、PRレビュー・CI失敗やコンフリクトの自動修復・進捗の報告・リリースなど。
 ワークフローの実体は `guchi-apps/issue-deck` にあり、このリポジトリの `.github/workflows/` には
-`uses:` で参照する薄い caller だけを置いている（`@workflows/v9`）。
+`uses:` で参照する薄い caller を置いている（`@workflows/vN` のタグ固定）。
 
 **GitHub Actions 上での実行は、このリポジトリをチェックアウトしたワークツリーしか参照できない。**
 したがって無人実行でも守られる必要があるルールは、このファイルに明文化しておく必要がある。
@@ -259,15 +263,15 @@ gate のアプリ名は置き場（`/home/github-user/apps/<名前>`）の名前
 設計・運用の詳細は issue-deck 側を参照する。
 
 - 進捗管理の設計: [progress-status-architecture.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/progress-status-architecture.md)
-- 無人実行の挙動: [multi-agent/dispatch.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/multi-agent/dispatch.md)
+- Actions実装の廃止: [actions-implementation-retirement.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/actions-implementation-retirement.md)
 
 ## ブランチ命名（上の「ブランチ」節への追加）
 
 Issue専用ブランチは `develop` から作成し、ブランチ名は **`issue-<Issue番号>`** とする（例: `issue-32`）。
 ワークフローはブランチ名から対象Issueを特定するため、**この命名規約に従わないブランチはすべて対象外**になる。
 
-デフォルトブランチは `develop` にしておく。`issues`・`issue_comment` イベントはデフォルトブランチの
-ワークフローしか起動しないため、`main` にすると `@claude` コメントに反応しなくなる。
+デフォルトブランチは `develop` にしておく。`issues`・`workflow_run` イベントはデフォルトブランチの
+ワークフローしか起動しないため、`main` にすると develop の変更が反映されなくなる。
 
 ## Issueの進捗
 
@@ -294,7 +298,7 @@ Status = 今どこにいるか、Label = どんな性質・条件があるか、
 |---|---|
 | `00.check-user` | ユーザーの確認・指示が必要。どの段階でも併用する |
 | `00.qa-answered` | 質問への回答のみ完了（`00.check-user` と常に併用） |
-| `11.local` | ローカル（VSCode等）で対応中。付いている間は無人実行を起動しない |
+| `11.local` | ローカル（VSCode等）で対応中。付いている間はレビュー指摘の自動修正を起動しない |
 | `21.plan-required` | 実装前に計画を提示し承認を得る |
 | `22.merge-confirm-required` | 内容によらず、developへのマージ前に必ず `00.check-user` を付ける |
 | `23.preview-required` | PR作成前に開発サーバーでの画面確認を必須にする |
