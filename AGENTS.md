@@ -160,6 +160,28 @@ CI に `rsvg-convert` / `convert` は要らない。
   `onClick` や別のパスへ変えると、アプリからログインできなくなる
 - **subpc に Xcode は無い。** Swift を変えたら `ios/scripts/remote-build-check.sh`（Mac mini）でビルドを確かめる
 
+## 秘書向けの読み取りAPI（#368）
+
+秘書（Morrow のチャット）が AIDE の汎用道具 `list_data_sources`・`query_data` 経由で引くための、
+読み取り専用の口。契約の正本は `guchi-apps/aide` の `docs/app-data-contract.md`。
+
+| 役割 | ファイル |
+|---|---|
+| `GET /api/aide-data/catalog`・`POST /api/aide-data/query` | `src/app/api/aide-data/` → `src/lib/aide-data/handlers.ts` |
+| 目録（出す情報・条件・項目） | `src/lib/aide-data/catalog.ts` |
+| 条件の検証と応答の組み立て / DB の読み取り | `src/lib/aide-data/{query,repository}.ts` |
+| Bearer の照合と対象利用者 | `src/lib/aide-data/auth.ts` |
+
+触るときに引っかかりやすい点:
+
+- **項目を足すときは `catalog.ts` と `query.ts` の両方を直す。** 片方だけだと `npm test` が落ちる。
+  AIDE は目録に無い項目を落とす
+- **敏感な情報は足さない。** この経路は AIDE のまとめた権限に含まれ、認可済みの接続から確認なしで読める。
+  位置が分かるもの（給油所の名前・座標）、ナンバープレート、メールアドレス、家計簿連携の情報は出さない
+- **認証は共有トークン `CAR_CARE_AIDE_DATA_TOKEN`、対象は `AIDE_DATA_USER_EMAIL`（ちょうど1件）。**
+  どちらかが欠けると拒否する（401 / 503）。`proxy.ts` ではログイン不要のパスにしているので、
+  このパスへ口を足すときはハンドラ側の認証を必ず通す
+
 ## 家計簿（Zaim）連携（#26・#141）
 
 給油記録を家計簿の支出として登録する。**car-care は Zaim へ直接書かない。**
