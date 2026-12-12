@@ -234,6 +234,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-12 | 全テーブルについて、秘書向けの目録へ「出す情報名」か「出さない理由」を宣言する `src/lib/aide-data/table-exposure.ts` を足し、宣言漏れ・実在しないテーブル・目録との食い違いで落ちるテストを追加した。CI に `npm test` を足した（#373） |
 | 2026-12-12 | 秘書（AIDE の汎用読み取り道具）から車両・整備記録・次の整備までの残り・給油記録を引けるように、読み取り専用の目録と取得の API（`/api/aide-data/catalog`・`/api/aide-data/query`）を追加した。共有トークン `CAR_CARE_AIDE_DATA_TOKEN` の Bearer で認証し、`AIDE_DATA_USER_EMAIL` の利用者のデータだけを返す。本番で使うにはトークンの登録と AIDE 側の接続設定が要る（#368） |
 | 2026-12-11 | `@claude` コメントから GitHub Actions で実装する旧caller（`claude-issue-dispatch.yml`）を削除した。呼び先が issue-deck#4680 で廃止され `workflows/v59` に無いため、参照タグは上げられない。実装は issue-deck からのホスト実行を使う。レビュー・自動修復などの caller は変えていない（#364） |
 | 2026-12-06 | 燃費・ガソリン単価の推移グラフで、左側に二重に空いていた余白（y軸の目盛り列とグラフ内の余白）を詰め、横軸の目盛りを「10/1」形式から「10月」のように月のみの表示にした（#355） |
