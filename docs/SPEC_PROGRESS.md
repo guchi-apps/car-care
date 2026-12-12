@@ -2,7 +2,7 @@
 
 > **他 Agent 向け:** 本ファイルが仕様書（Discord通知機能追加版）に対する実装状況の正本です。  
 > 機能追加・デプロイ完了時は **必ず本ファイルを更新** してください。  
-> **最終更新:** 2026-12-11
+> **最終更新:** 2026-12-12
 
 ## ステータス凡例
 
@@ -171,6 +171,7 @@
 | `TARGET_DIR` (`target-dir`) | VPS デプロイ先パス |
 | `PORT` (`port`) | 待受ポート |
 | `ZAIM_ALLOWED_EMAILS` (`zaim-allowed-emails`) | 家計簿連携を使ってよい Google アカウント（#26） |
+| `AIDE_DATA_USER_EMAIL` (`zaim-allowed-emails`) | 秘書向け読み取り API が返すデータの持ち主。ちょうど 1 件でなければ何も返さない（#368） |
 | `SHARED_TOKEN_API_SECRET` (`op://apps/issue-deck/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。Asset Manager の取り込み口の認証値は共有トークン `ASSET_MANAGER_ZAIM_SYNC_SECRET` だけから読み、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
 
 ---
@@ -233,6 +234,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-12 | 秘書（AIDE の汎用読み取り道具）から車両・整備記録・次の整備までの残り・給油記録を引けるように、読み取り専用の目録と取得の API（`/api/aide-data/catalog`・`/api/aide-data/query`）を追加した。共有トークン `CAR_CARE_AIDE_DATA_TOKEN` の Bearer で認証し、`AIDE_DATA_USER_EMAIL` の利用者のデータだけを返す。本番で使うにはトークンの登録と AIDE 側の接続設定が要る（#368） |
 | 2026-12-11 | `@claude` コメントから GitHub Actions で実装する旧caller（`claude-issue-dispatch.yml`）を削除した。呼び先が issue-deck#4680 で廃止され `workflows/v59` に無いため、参照タグは上げられない。実装は issue-deck からのホスト実行を使う。レビュー・自動修復などの caller は変えていない（#364） |
 | 2026-12-06 | 燃費・ガソリン単価の推移グラフで、左側に二重に空いていた余白（y軸の目盛り列とグラフ内の余白）を詰め、横軸の目盛りを「10/1」形式から「10月」のように月のみの表示にした（#355） |
 | 2026-12-06 | 本番のメモリ使用量を調べ、`next start` の Node に新世代ヒープの上限（`--max-semi-space-size=8`）を足した。old 領域だけを 128MB に絞った状態ではフルGCが連発して RSS が増え続けていた（本番ビルドの実測で RSS 227MB→170MB・フルGC 1705回→14回）。StatusHub のスクリーンショットの 1.2GB はデプロイ中（gate の `npm ci` 等）の一時的な値だった（#324） |
