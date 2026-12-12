@@ -7,12 +7,14 @@ import { getRequestOrigin, safeNextPath } from "@/lib/request-origin";
 
 // /api/app-version はデプロイのヘルスチェック（127.0.0.1）が未ログインで叩くため公開する。
 // Supabase Auth へ届かないときの 503 にも巻き込まれない。返すのはバージョンとコミット SHA のみ。
+// /api/aide-data は秘書向けのサーバー間 API で、ログインではなく Bearer トークンをルート側で検証する（#368）。
 const publicPaths = [
   "/login",
   "/auth/signin",
   "/auth/callback",
   "/auth/signout",
   "/api/app-version",
+  "/api/aide-data",
 ];
 
 function isPublicPath(pathname: string): boolean {
