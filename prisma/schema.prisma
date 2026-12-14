@@ -131,10 +131,11 @@ model Vehicle {
   createdAt             DateTime   @default(now()) @map("created_at")
   updatedAt             DateTime   @updatedAt @map("updated_at")
 
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  maintenanceLogs MaintenanceLog[]
-  fuelLogs        FuelLog[]
-  tires           Tire[]
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  maintenanceLogs  MaintenanceLog[]
+  fuelLogs         FuelLog[]
+  tires            Tire[]
+  odometerReadings OdometerReading[]
 
   @@map("vehicles")
 }
@@ -236,6 +237,23 @@ model Tire {
 
   @@index([vehicleId])
   @@map("tires")
+}
+
+/// 給油・整備とは別に、その時のメーター値だけを記録する（#376）。
+/// 今の走行距離の推定（src/lib/maintenance-stats.ts）に混ぜて使う。
+model OdometerReading {
+  id        String   @id @default(cuid())
+  vehicleId String   @map("vehicle_id")
+  /// 給油・整備と同じく、その日の正午（日本時間）で持つ。
+  date      DateTime
+  odometer  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, date])
+  @@map("odometer_readings")
 }
 
 model FuelLog {

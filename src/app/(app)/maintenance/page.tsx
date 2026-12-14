@@ -18,6 +18,7 @@ import {
   buildMaintenanceChartData,
   computeMaintenanceSchedule,
 } from "@/lib/maintenance-stats";
+import { listOdometerReadingsForVehicle } from "@/lib/odometer-readings";
 import { computeTireUsages } from "@/lib/tire-stats";
 import { listTiresForVehicle } from "@/lib/tires";
 import { getActiveVehicle } from "@/lib/vehicles";
@@ -44,6 +45,11 @@ export default async function MaintenancePage() {
       ? await listTiresForVehicle(userId, activeVehicle.id)
       : [];
 
+  const odometerReadings =
+    userId && activeVehicle
+      ? await listOdometerReadingsForVehicle(userId, activeVehicle.id)
+      : [];
+
   const clientMaintenanceLogs = maintenanceLogs
     ? serializeMaintenanceLogsForClient(maintenanceLogs)
     : [];
@@ -61,6 +67,7 @@ export default async function MaintenancePage() {
         fuelOdometerSamples,
         clientMaintenanceLogs,
         activeVehicle.initialOdometer,
+        odometerReadings,
       )
     : null;
 
@@ -76,6 +83,7 @@ export default async function MaintenancePage() {
     tires,
     clientMaintenanceLogs,
     fuelOdometerSamples,
+    odometerReadings,
   );
 
   return (
