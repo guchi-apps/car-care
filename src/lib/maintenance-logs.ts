@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { MaintenanceLogInput } from "@/lib/maintenance-types";
 import { getMaintenanceCategoryForUser } from "@/lib/maintenance-categories";
+import { canAssignTire } from "@/lib/tires";
 import { getVehicleForUser } from "@/lib/vehicles";
 
 export type {
@@ -31,6 +32,7 @@ function buildMaintenanceLogData(input: MaintenanceLogInput) {
     odometer: input.odometer,
     cost: input.cost,
     notes: input.notes?.trim() || null,
+    tireId: input.tireId,
   };
 }
 
@@ -81,6 +83,10 @@ export async function createMaintenanceLog(
     return null;
   }
 
+  if (input.tireId && !(await canAssignTire(vehicleId, input.tireId))) {
+    return null;
+  }
+
   return prisma.maintenanceLog.create({
     data: {
       vehicleId,
@@ -104,6 +110,13 @@ export async function updateMaintenanceLog(
   const category = await getMaintenanceCategoryForUser(userId, input.categoryId);
 
   if (!category) {
+    return null;
+  }
+
+  if (
+    input.tireId &&
+    !(await canAssignTire(existing.vehicleId, input.tireId, existing.tireId))
+  ) {
     return null;
   }
 

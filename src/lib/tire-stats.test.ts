@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  buildTireChangeByLogId,
+  computeTireUsages,
+  type TireLogSample,
+  type TireRecord,
+} from "./tire-stats";
+
+const day = (value: string) => new Date(`${value}T12:00:00+09:00`);
+
+const tire = (id: string, extra: Partial<TireRecord> = {}): TireRecord => ({
+  id,
+  name: id,
+  lifeKm: null,
+  initialKm: 0,
+  isRetired: false,
+  ...extra,
+});
+
+const log = (
+  id: string,
+  date: string,
+  odometer: number,
+  tireId: string | null = null,
+): TireLogSample => ({
+  id,
+  date: day(date),
+  odometer,
+  tireId,
+  createdAt: day(date),
+});
+
+const kmById = (usages: ReturnType<typeof computeTireUsages>) =>
+  Object.fromEntries(usages.map((usage) => [usage.id, usage.totalKm]));
+
+describe("computeTireUsages", () => {
+  it("付け替えの間の距離と、登録前の距離を足す", () => {
+    const usages = computeTireUsages(
+      [tire("summer", { initialKm: 1000, lifeKm: 5000 }), tire("winter")],
+      [
+        log("1", "2026-04-01", 10_000, "summer"),
+        log("2", "2026-11-01", 14_000, "winter"),
+        log("3", "2027-04-01", 17_000, "summer"),
+        log("4", "2027-05-01", 17_500),
+      ],
+      [],
+    );
+
+    assert.deepEqual(kmById(usages), { summer: 5500, winter: 3000 });
+    assert.equal(usages[0]?.remainingKm, -500);
+    assert.equal(usages[0]?.isMounted, true);
+  });
+
+  it("給油の総走行距離が付け替えの値より小さいときは、走行距離を足す", () => {
+    const usages = computeTireUsages(
+      [tire("winter")],
+      [log("1", "2026-11-01", 10_000, "winter")],
+      [{ date: day("2026-11-10"), odometer: 9_900, distanceKm: 400 }],
+    );
+
+    assert.equal(usages[0]?.totalKm, 400);
+  });
+
+  it("給油に総走行距離が無くても、走行距離を足す", () => {
+    const usages = computeTireUsages(
+      [tire("winter")],
+      [log("1", "2026-11-01", 10_000, "winter")],
+      [
+        { date: day("2026-11-01"), odometer: null, distanceKm: 300 },
+        { date: day("2026-11-10"), odometer: null, distanceKm: 400 },
+      ],
+    );
+
+    assert.equal(usages[0]?.totalKm, 400);
+  });
+
+  it("総走行距離が入っていれば、走行距離は重ねて足さない", () => {
+    const usages = computeTireUsages(
+      [tire("winter")],
+      [
+        log("1", "2026-11-01", 10_000, "winter"),
+        log("2", "2026-11-10", 10_500),
+      ],
+      [{ date: day("2026-11-10"), odometer: 10_500, distanceKm: 600 }],
+    );
+
+    assert.equal(usages[0]?.totalKm, 500);
+  });
+
+  it("付け替えの記録が無ければ登録前の距離だけ", () => {
+    const usages = computeTireUsages(
+      [tire("summer", { initialKm: 200 })],
+      [log("1", "2026-04-01", 10_000)],
+      [{ date: day("2026-05-01"), odometer: 11_000, distanceKm: 500 }],
+    );
+
+    assert.equal(usages[0]?.totalKm, 200);
+    assert.equal(usages[0]?.isMounted, false);
+  });
+});
+
+describe("buildTireChangeByLogId", () => {
+  it("前の記録から外したタイヤを引く", () => {
+    const changes = buildTireChangeByLogId([
+      log("2", "2026-11-01", 14_000, "winter"),
+      log("1", "2026-04-01", 10_000, "summer"),
+    ]);
+
+    assert.deepEqual(changes.get("1"), { fromTireId: null, toTireId: "summer" });
+    assert.deepEqual(changes.get("2"), {
+      fromTireId: "summer",
+      toTireId: "winter",
+    });
+  });
+});

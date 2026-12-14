@@ -104,6 +104,7 @@
 | メンテナンス費用 0 円登録（同時作業の記録用） | ✅ | `MIN_MAINTENANCE_COST = 0`, フォーム・Server Action バリデーション |
 | 整備履歴のカテゴリフィルター | ✅ | `maintenance-list.tsx`（カテゴリタップで絞り込み） |
 | カテゴリ色の統一（グラフ凡例・整備履歴） | ✅ | `maintenance-category-colors.ts` |
+| タイヤごとの走行距離の管理（付け替えの記録・交換の目安） | ✅ | `tire-section.tsx`, `tires.ts`, `tire-stats.ts`（`maintenance_logs.tire_id` を区切りに集計） |
 
 ### ④ 車両管理
 
@@ -234,6 +235,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-14 | 車両ごとにタイヤを登録し、メンテナンス記録の「装着したタイヤ」からタイヤごとの走行距離と交換の目安までの残りを表示できるようにした（`tires` テーブルと `maintenance_logs.tire_id` を追加）（#375） |
 | 2026-12-14 | develop 向けPRのコンフリクト自動解消の検証コマンドに `npm test` を足し、CI（`ci.yml`）と同じ `lint`・`test`・`build:ci` の3つにそろえた（#379） |
 | 2026-12-12 | 全テーブルについて、秘書向けの目録へ「出す情報名」か「出さない理由」を宣言する `src/lib/aide-data/table-exposure.ts` を足し、宣言漏れ・実在しないテーブル・目録との食い違いで落ちるテストを追加した。CI に `npm test` を足した（#373） |
 | 2026-12-12 | 秘書（AIDE の汎用読み取り道具）から車両・整備記録・次の整備までの残り・給油記録を引けるように、読み取り専用の目録と取得の API（`/api/aide-data/catalog`・`/api/aide-data/query`）を追加した。共有トークン `CAR_CARE_AIDE_DATA_TOKEN` の Bearer で認証し、`AIDE_DATA_USER_EMAIL` の利用者のデータだけを返す。本番で使うにはトークンの登録と AIDE 側の接続設定が要る（#368） |

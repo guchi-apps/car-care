@@ -6,6 +6,7 @@ export type MaintenanceLogInput = {
   odometer: number;
   cost: number;
   notes?: string | null;
+  tireId: string | null;
 };
 
 export type MaintenanceLogRecord = MaintenanceLog & {
@@ -24,6 +25,7 @@ export type MaintenanceLogClientRecord = {
   odometer: number;
   cost: number;
   notes: string | null;
+  tireId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -40,6 +42,7 @@ export function serializeMaintenanceLogForClient(
     odometer: log.odometer,
     cost: log.cost,
     notes: log.notes,
+    tireId: log.tireId,
     createdAt: log.createdAt,
     updatedAt: log.updatedAt,
   };

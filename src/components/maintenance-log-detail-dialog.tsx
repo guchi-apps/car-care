@@ -13,6 +13,7 @@ import { MaintenanceFormFields } from "@/components/maintenance-form-fields";
 import { formatCurrency } from "@/lib/fuel-display";
 import type { MaintenanceCategoryRecord } from "@/lib/maintenance-category-types";
 import type { MaintenanceLogClientRecord } from "@/lib/maintenance-types";
+import type { TireRecord } from "@/lib/tire-stats";
 import { formatDateJa, formatOdometer } from "@/lib/vehicle-display";
 
 const initialState: MaintenanceActionState = { ok: false };
@@ -20,16 +21,21 @@ const initialState: MaintenanceActionState = { ok: false };
 type MaintenanceLogDetailDialogProps = {
   maintenanceLog: MaintenanceLogClientRecord;
   categories: MaintenanceCategoryRecord[];
+  tires: TireRecord[];
+  /** この記録での付け替え（例: "夏 → 冬"）。付け替えていなければ undefined。 */
+  tireChangeLabel?: string;
   onClose: () => void;
 };
 
 function MaintenanceEditForm({
   maintenanceLog,
   categories,
+  tires,
   onCancel,
 }: {
   maintenanceLog: MaintenanceLogClientRecord;
   categories: MaintenanceCategoryRecord[];
+  tires: TireRecord[];
   onCancel: () => void;
 }) {
   const router = useRouter();
@@ -48,6 +54,7 @@ function MaintenanceEditForm({
       <MaintenanceFormFields
         maintenanceLog={maintenanceLog}
         categories={categories}
+        tires={tires}
         idPrefix={`edit-${maintenanceLog.id}`}
       />
 
@@ -69,6 +76,8 @@ function MaintenanceEditForm({
 export function MaintenanceLogDetailDialog({
   maintenanceLog,
   categories,
+  tires,
+  tireChangeLabel,
   onClose,
 }: MaintenanceLogDetailDialogProps) {
   const router = useRouter();
@@ -162,6 +171,7 @@ export function MaintenanceLogDetailDialog({
           <MaintenanceEditForm
             maintenanceLog={maintenanceLog}
             categories={categories}
+            tires={tires}
             onCancel={() => setEditing(false)}
           />
         ) : (
@@ -171,6 +181,11 @@ export function MaintenanceLogDetailDialog({
               {formatOdometer(maintenanceLog.odometer)} ·{" "}
               {formatCurrency(maintenanceLog.cost)}
             </p>
+            {tireChangeLabel && (
+              <p className="app-text-muted mt-2 text-sm">
+                タイヤ: {tireChangeLabel}
+              </p>
+            )}
             {maintenanceLog.notes && (
               <p className="app-text-muted mt-2 whitespace-pre-wrap text-sm">
                 {maintenanceLog.notes}

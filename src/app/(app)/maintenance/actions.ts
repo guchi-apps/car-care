@@ -7,6 +7,8 @@ import { MAX_ODOMETER } from "@/lib/fuel-constants";
 import {
   MAX_MAINTENANCE_COST,
   MAX_MAINTENANCE_NOTES_LENGTH,
+  MAX_TIRE_KM,
+  MAX_TIRE_NAME_LENGTH,
   MIN_MAINTENANCE_COST,
 } from "@/lib/maintenance-constants";
 import { ensureMaintenanceCategoriesForUser } from "@/lib/maintenance-categories";
@@ -17,6 +19,7 @@ import {
   updateMaintenanceLog,
 } from "@/lib/maintenance-logs";
 import type { MaintenanceLogInput } from "@/lib/maintenance-types";
+import { createTire, deleteTire, updateTire } from "@/lib/tires";
 import { getVehicleForUser } from "@/lib/vehicles";
 
 export type MaintenanceActionState = {
@@ -149,6 +152,7 @@ async function parseMaintenanceForm(userId: string, formData: FormData) {
     odometer: odometer.value,
     cost: cost.value,
     notes: notes.value,
+    tireId: String(formData.get("tireId") ?? "") || null,
   };
 
   return { data } as const;
@@ -270,5 +274,103 @@ export async function deleteMaintenanceLogsAction(
     return { ok: true, resetToken: Date.now() };
   } catch {
     return { ok: false, error: "メンテナンス記録の削除に失敗しました" };
+  }
+}
+
+function parseTireKm(value: FormDataEntryValue | null) {
+  const text = String(value ?? "").trim();
+
+  if (!text) {
+    return { value: null } as const;
+  }
+
+  const parsed = Number(text);
+
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > MAX_TIRE_KM) {
+    return {
+      error: `距離は0〜${MAX_TIRE_KM.toLocaleString("ja-JP")}の整数で入力してください`,
+    } as const;
+  }
+
+  return { value: parsed } as const;
+}
+
+function parseTireForm(formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+
+  if (!name || name.length > MAX_TIRE_NAME_LENGTH) {
+    return {
+      error: `名前は1〜${MAX_TIRE_NAME_LENGTH}文字で入力してください`,
+    } as const;
+  }
+
+  const lifeKm = parseTireKm(formData.get("lifeKm"));
+  if ("error" in lifeKm) {
+    return { error: lifeKm.error } as const;
+  }
+
+  const initialKm = parseTireKm(formData.get("initialKm"));
+  if ("error" in initialKm) {
+    return { error: initialKm.error } as const;
+  }
+
+  return {
+    data: {
+      name,
+      // 目安は 0 と未入力のどちらも「目安なし」。
+      lifeKm: lifeKm.value || null,
+      initialKm: initialKm.value ?? 0,
+      isRetired: formData.get("isRetired") === "on",
+    },
+  } as const;
+}
+
+/** tireId が null なら追加、あれば更新。 */
+export async function saveTireAction(
+  vehicleId: string,
+  tireId: string | null,
+  _prevState: MaintenanceActionState,
+  formData: FormData,
+): Promise<MaintenanceActionState> {
+  try {
+    const userId = await requireUserId();
+    const parsed = parseTireForm(formData);
+
+    if ("error" in parsed) {
+      return { ok: false, error: parsed.error };
+    }
+
+    const saved = tireId
+      ? await updateTire(userId, tireId, parsed.data)
+      : await createTire(userId, vehicleId, parsed.data);
+
+    if (!saved) {
+      return { ok: false, error: "タイヤの保存に失敗しました" };
+    }
+
+    revalidateMaintenancePaths();
+
+    return { ok: true, resetToken: Date.now() };
+  } catch {
+    return { ok: false, error: "タイヤの保存に失敗しました" };
+  }
+}
+
+export async function deleteTireAction(
+  tireId: string,
+): Promise<MaintenanceActionState> {
+  try {
+    const userId = await requireUserId();
+    const result = await deleteTire(userId, tireId);
+
+    if ("error" in result) {
+      return { ok: false, error: result.error };
+    }
+
+    revalidateMaintenancePaths();
+
+    return { ok: true, resetToken: Date.now() };
+  } catch {
+    return { ok: false, error: "タイヤの削除に失敗しました" };
   }
 }

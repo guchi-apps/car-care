@@ -5,6 +5,12 @@ import { MaintenanceForm } from "@/components/maintenance-form";
 import { MaintenanceModal } from "@/components/maintenance-modal";
 import { getCurrentUser } from "@/lib/auth-user";
 import { ensureMaintenanceCategoriesForUser } from "@/lib/maintenance-categories";
+import {
+  listMaintenanceLogsForVehicle,
+  serializeMaintenanceLogsForClient,
+} from "@/lib/maintenance-logs";
+import { getMountedTireId } from "@/lib/tire-stats";
+import { listTiresForVehicle } from "@/lib/tires";
 import { getActiveVehicle } from "@/lib/vehicles";
 
 // /maintenance から /maintenance/new へ移ったときだけ、全画面ページの代わりに一覧の上へ重ねる（#350）。
@@ -34,9 +40,22 @@ export default async function MaintenanceNewModalPage() {
 
   const categories = await ensureMaintenanceCategoriesForUser(userId);
 
+  const [tires, maintenanceLogs] = await Promise.all([
+    listTiresForVehicle(userId, activeVehicle.id),
+    listMaintenanceLogsForVehicle(userId, activeVehicle.id),
+  ]);
+  const mountedTireId = getMountedTireId(
+    serializeMaintenanceLogsForClient(maintenanceLogs ?? []),
+  );
+
   return (
     <MaintenanceModal>
-      <MaintenanceForm vehicleId={activeVehicle.id} categories={categories} />
+      <MaintenanceForm
+        vehicleId={activeVehicle.id}
+        categories={categories}
+        tires={tires}
+        mountedTireId={mountedTireId}
+      />
     </MaintenanceModal>
   );
 }

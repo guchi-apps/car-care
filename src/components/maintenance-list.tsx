@@ -15,11 +15,13 @@ import {
   getMaintenanceCategoryColorStyleById,
 } from "@/lib/maintenance-category-colors";
 import type { MaintenanceLogClientRecord } from "@/lib/maintenance-types";
+import { buildTireChangeByLogId, type TireRecord } from "@/lib/tire-stats";
 import { formatDateJa, formatDateSlashJa, formatOdometer } from "@/lib/vehicle-display";
 
 type MaintenanceListProps = {
   maintenanceLogs: MaintenanceLogClientRecord[];
   categories: MaintenanceCategoryRecord[];
+  tires: TireRecord[];
 };
 
 const headCellClass =
@@ -32,12 +34,16 @@ function MaintenanceLogRow({
   categoryColorIndexById,
   selectionMode,
   selected,
+  showTireColumn,
+  tireChangeLabel,
   onActivate,
 }: {
   maintenanceLog: MaintenanceLogClientRecord;
   categoryColorIndexById: Map<string, number>;
   selectionMode: boolean;
   selected: boolean;
+  showTireColumn: boolean;
+  tireChangeLabel: string | undefined;
   /** 通常は詳細を開き、まとめて削除中は選択を切り替える。 */
   onActivate: () => void;
 }) {
@@ -100,6 +106,9 @@ function MaintenanceLogRow({
           {maintenanceLog.categoryName}
         </span>
       </td>
+      {showTireColumn && (
+        <td className={cellClass}>{tireChangeLabel ?? "—"}</td>
+      )}
       <td className={`${cellClass} text-right font-semibold`}>
         {formatCurrency(maintenanceLog.cost)}
       </td>
@@ -116,6 +125,7 @@ function MaintenanceLogRow({
 export function MaintenanceList({
   maintenanceLogs,
   categories,
+  tires,
 }: MaintenanceListProps) {
   const router = useRouter();
   const [selectionMode, setSelectionMode] = useState(false);
@@ -130,6 +140,26 @@ export function MaintenanceList({
     () => buildMaintenanceCategoryColorIndexById(categories),
     [categories],
   );
+
+  // 絞り込み中でも「どのタイヤから」が変わらないよう、全記録から作る。
+  const tireChangeLabelById = useMemo(() => {
+    const nameById = new Map(tires.map((tire) => [tire.id, tire.name]));
+    const labels = new Map<string, string>();
+
+    for (const [logId, change] of buildTireChangeByLogId(maintenanceLogs)) {
+      const to = nameById.get(change.toTireId);
+      const from =
+        change.fromTireId && change.fromTireId !== change.toTireId
+          ? nameById.get(change.fromTireId)
+          : undefined;
+
+      if (to) {
+        labels.set(logId, from ? `${from} → ${to}` : to);
+      }
+    }
+
+    return labels;
+  }, [maintenanceLogs, tires]);
 
   const filterCategories = useMemo(() => {
     const categoryIdsInLogs = new Set(
@@ -402,6 +432,9 @@ export function MaintenanceList({
                     日付
                   </th>
                   <th className={`${headCellClass} text-left`}>カテゴリ</th>
+                  {tireChangeLabelById.size > 0 && (
+                    <th className={`${headCellClass} text-left`}>タイヤ</th>
+                  )}
                   <th className={`${headCellClass} text-right`}>金額</th>
                   <th className={`${headCellClass} text-right`}>走行距離</th>
                   <th className={`${headCellClass} text-left`}>メモ</th>
@@ -415,6 +448,8 @@ export function MaintenanceList({
                     categoryColorIndexById={categoryColorIndexById}
                     selectionMode={selectionMode}
                     selected={selectionMode && selectedIds.has(maintenanceLog.id)}
+                    showTireColumn={tireChangeLabelById.size > 0}
+                    tireChangeLabel={tireChangeLabelById.get(maintenanceLog.id)}
                     onActivate={() => {
                       if (!selectionMode) {
                         setOpenedId(maintenanceLog.id);
@@ -435,6 +470,8 @@ export function MaintenanceList({
           key={openedLog.id}
           maintenanceLog={openedLog}
           categories={categories}
+          tires={tires}
+          tireChangeLabel={tireChangeLabelById.get(openedLog.id)}
           onClose={() => setOpenedId(null)}
         />
       )}
