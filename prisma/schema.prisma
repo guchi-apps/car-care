@@ -134,6 +134,7 @@ model Vehicle {
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   maintenanceLogs MaintenanceLog[]
   fuelLogs        FuelLog[]
+  tires           Tire[]
 
   @@map("vehicles")
 }
@@ -203,13 +204,38 @@ model MaintenanceLog {
   odometer   Int
   cost       Int
   notes      String?  @db.Text
+  /// この整備で装着したタイヤ。付け替えをしていない記録は NULL。
+  tireId     String?  @map("tire_id")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   vehicle  Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   category MaintenanceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tire     Tire?               @relation(fields: [tireId], references: [id], onDelete: SetNull)
 
   @@map("maintenance_logs")
+}
+
+/// 車両ごとのタイヤ（夏用・冬用など）。走行距離は持たず、maintenance_logs.tire_id の
+/// 付け替え記録から集計する（src/lib/tire-stats.ts）。
+model Tire {
+  id        String   @id @default(cuid())
+  vehicleId String   @map("vehicle_id")
+  name      String
+  /// 交換の目安（km）。
+  lifeKm    Int?     @map("life_km")
+  /// このアプリに登録する前に走った距離（km）。
+  initialKm Int      @default(0) @map("initial_km")
+  /// 使用終了。新しい記録の選択肢から外すが、過去の記録は残す。
+  isRetired Boolean  @default(false) @map("is_retired")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  vehicle         Vehicle          @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  maintenanceLogs MaintenanceLog[]
+
+  @@index([vehicleId])
+  @@map("tires")
 }
 
 model FuelLog {
