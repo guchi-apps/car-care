@@ -46,7 +46,7 @@ export type MaintenanceChartData = {
   currentOdometerKm: number | null;
 };
 
-function startOfDayJst(date: Date): Date {
+export function startOfDayJst(date: Date): Date {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tokyo",
     year: "numeric",
@@ -61,19 +61,26 @@ function startOfDayJst(date: Date): Date {
   return new Date(`${year}-${month}-${day}T00:00:00+09:00`);
 }
 
-function daysBetweenJst(from: Date, to: Date): number {
+export function daysBetweenJst(from: Date, to: Date): number {
   const start = startOfDayJst(from).getTime();
   const end = startOfDayJst(to).getTime();
 
   return Math.round((end - start) / MS_PER_DAY);
 }
 
-export function estimateCurrentOdometerKm(
+/** 走行距離だけの記録（#376）。給油・整備と同じく日付は正午（日本時間）。 */
+export type OdometerReadingSample = {
+  date: Date;
+  odometer: number;
+};
+
+/** 給油・整備・走行距離の記録のうち、総走行距離が分かっている点を集める。 */
+function collectExplicitOdometers(
   fuelLogs: FuelOdometerSample[],
   maintenanceLogs: Pick<MaintenanceLogClientRecord, "date" | "odometer">[],
-  vehicleInitialOdometer: number | null | undefined,
-): number | null {
-  const explicitOdometers = [
+  readings: OdometerReadingSample[],
+): { date: Date; odometer: number }[] {
+  return [
     ...fuelLogs
       .filter((log) => log.odometer != null)
       .map((log) => ({ date: log.date, odometer: log.odometer as number })),
@@ -81,7 +88,33 @@ export function estimateCurrentOdometerKm(
       date: log.date,
       odometer: log.odometer,
     })),
-  ].sort((left, right) => right.date.getTime() - left.date.getTime());
+    ...readings.map((reading) => ({
+      date: reading.date,
+      odometer: reading.odometer,
+    })),
+  ];
+}
+
+/**
+ * 今の総走行距離。日付が最新の明示値を採り、**同じ日に複数あれば大きい方**を採る。
+ * 日付は正午固定で時刻の前後が分からないため、朝に給油して夕方にメーターを記録した
+ * ような場合でも、後から入れた大きい値が勝つようにする（#376）。
+ */
+export function estimateCurrentOdometerKm(
+  fuelLogs: FuelOdometerSample[],
+  maintenanceLogs: Pick<MaintenanceLogClientRecord, "date" | "odometer">[],
+  vehicleInitialOdometer: number | null | undefined,
+  readings: OdometerReadingSample[] = [],
+): number | null {
+  const explicitOdometers = collectExplicitOdometers(
+    fuelLogs,
+    maintenanceLogs,
+    readings,
+  ).sort(
+    (left, right) =>
+      startOfDayJst(right.date).getTime() - startOfDayJst(left.date).getTime() ||
+      right.odometer - left.odometer,
+  );
 
   if (explicitOdometers.length > 0) {
     return explicitOdometers[0]?.odometer ?? null;
@@ -196,16 +229,13 @@ export function buildOdometerTimeline(
   fuelLogs: FuelOdometerSample[],
   maintenanceLogs: MaintenanceLogClientRecord[],
   vehicleInitialOdometer: number | null | undefined,
+  readings: OdometerReadingSample[] = [],
 ): OdometerTimelinePoint[] {
-  const explicitPoints = [
-    ...fuelLogs
-      .filter((log) => log.odometer != null)
-      .map((log) => ({ date: log.date, odometer: log.odometer as number })),
-    ...maintenanceLogs.map((log) => ({
-      date: log.date,
-      odometer: log.odometer,
-    })),
-  ];
+  const explicitPoints = collectExplicitOdometers(
+    fuelLogs,
+    maintenanceLogs,
+    readings,
+  );
 
   if (explicitPoints.length > 0) {
     return mergeTimelinePoints(explicitPoints);
@@ -254,6 +284,7 @@ export function buildMaintenanceChartData(
   fuelLogs: FuelOdometerSample[],
   maintenanceLogs: MaintenanceLogClientRecord[],
   vehicleInitialOdometer: number | null | undefined,
+  readings: OdometerReadingSample[] = [],
 ): MaintenanceChartData {
   const categoryIndexById = buildMaintenanceCategoryColorIndexById(categories);
 
@@ -261,12 +292,14 @@ export function buildMaintenanceChartData(
     fuelLogs,
     maintenanceLogs,
     vehicleInitialOdometer,
+    readings,
   );
 
   const currentOdometerKm = estimateCurrentOdometerKm(
     fuelLogs,
     maintenanceLogs,
     vehicleInitialOdometer,
+    readings,
   );
 
   const markers = [...maintenanceLogs]

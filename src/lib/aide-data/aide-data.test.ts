@@ -61,6 +61,7 @@ const data = {
           updatedAt: new Date("2026-01-10T03:00:00Z"),
         },
       ],
+      odometerReadings: [],
     },
   ],
   categories: [

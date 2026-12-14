@@ -158,10 +158,8 @@ export function FuelSummary({ stats }: FuelSummaryProps) {
           unit="km"
           hint={
             totalOdometerKm === null
-              ? "登録時走行距離または給油記録が必要"
-              : stats.logCount > 0
-                ? "最新のオドメーター"
-                : "登録時の走行距離"
+              ? "登録時走行距離または記録が必要"
+              : "給油・整備・走行距離の記録から"
           }
         />
         <FuelSummaryMetric

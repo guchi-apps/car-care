@@ -11,6 +11,7 @@ export async function loadAideData(email: string): Promise<AideData | null> {
         orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
         include: {
           fuelLogs: true,
+          odometerReadings: { select: { date: true, odometer: true } },
           maintenanceLogs: {
             include: { category: { select: { id: true, name: true } } },
           },

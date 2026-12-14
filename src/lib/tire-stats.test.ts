@@ -89,6 +89,42 @@ describe("computeTireUsages", () => {
     assert.equal(usages[0]?.totalKm, 500);
   });
 
+  it("走行距離の記録があれば、それを装着中のタイヤの今の値にする", () => {
+    const usages = computeTireUsages(
+      [tire("winter")],
+      [log("1", "2026-11-01", 10_000, "winter")],
+      [],
+      [{ date: day("2026-11-20"), odometer: 10_800 }],
+    );
+
+    assert.equal(usages[0]?.totalKm, 800);
+  });
+
+  it("記録の後の給油は、前回の給油からの距離を記録の値へ重ねて足さない", () => {
+    const usages = computeTireUsages(
+      [tire("winter")],
+      [log("1", "2026-11-01", 10_000, "winter")],
+      [{ date: day("2026-11-10"), odometer: 10_250, distanceKm: 350 }],
+      [{ date: day("2026-11-05"), odometer: 10_300 }],
+    );
+
+    assert.equal(usages[0]?.totalKm, 350);
+  });
+
+  it("総走行距離の無い給油は、直前の給油時点の値に足す", () => {
+    const usages = computeTireUsages(
+      [tire("winter")],
+      [log("1", "2026-11-01", 10_000, "winter")],
+      [
+        { date: day("2026-11-10"), odometer: null, distanceKm: 400 },
+        { date: day("2026-11-20"), odometer: null, distanceKm: 500 },
+      ],
+      [{ date: day("2026-11-15"), odometer: 10_600 }],
+    );
+
+    assert.equal(usages[0]?.totalKm, 900);
+  });
+
   it("付け替えの記録が無ければ登録前の距離だけ", () => {
     const usages = computeTireUsages(
       [tire("summer", { initialKm: 200 })],

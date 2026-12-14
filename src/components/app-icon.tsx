@@ -1,7 +1,7 @@
 /*
   画面内で使う線画アイコン（#295）。形は Lucide（https://lucide.dev/・ISC License,
   Copyright (c) Lucide Contributors）の house / fuel / chart-column / wrench /
-  car-front / settings / triangle-alert を写している。依存パッケージは増やさない。
+  car-front / settings / triangle-alert / gauge を写している。依存パッケージは増やさない。
   色は currentColor なので、呼び出し側の文字色がそのまま線の色になる。
   すべて装飾扱い（aria-hidden）のため、意味は必ず隣の文字で伝える。
 */
@@ -47,6 +47,12 @@ const paths = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  gauge: (
+    <>
+      <path d="m12 14 4-4" />
+      <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+    </>
+  ),
   alert: (
     <>
       <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
@@ -88,6 +94,7 @@ const badgeTones = {
   emerald:
     "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
   red: "bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300",
+  sky: "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
   slate: "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300",
 };
 

@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { computeFuelDashboardStats } from "@/lib/fuel-stats";
+import { listMaintenanceLogsForVehicle } from "@/lib/maintenance-logs";
+import { estimateCurrentOdometerKm } from "@/lib/maintenance-stats";
+import { listOdometerReadingsForVehicle } from "@/lib/odometer-readings";
 import { getVehicleForUser } from "@/lib/vehicles";
 
 export type { FuelLogClientRecord, FuelLogRecord } from "@/lib/fuel-types";
@@ -133,5 +136,26 @@ export async function getFuelDashboardForVehicle(
     return null;
   }
 
-  return computeFuelDashboardStats(logs, vehicle.initialOdometer);
+  const stats = computeFuelDashboardStats(logs, vehicle.initialOdometer);
+
+  // 総走行距離はホーム・メンテナンスと同じ推定にそろえる（#376）。
+  // 給油記録だけで出すと、走行距離の記録や整備の値を入れた直後に画面ごとに食い違う。
+  const [maintenanceLogs, readings] = await Promise.all([
+    listMaintenanceLogsForVehicle(userId, vehicleId),
+    listOdometerReadingsForVehicle(userId, vehicleId),
+  ]);
+
+  return {
+    ...stats,
+    totalOdometerKm: estimateCurrentOdometerKm(
+      logs.map((log) => ({
+        date: log.date,
+        odometer: log.odometer,
+        distanceKm: Number(log.distanceKm),
+      })),
+      maintenanceLogs ?? [],
+      vehicle.initialOdometer,
+      readings,
+    ),
+  };
 }

@@ -85,37 +85,59 @@ export function buildTireChangeByLogId(
   return changes;
 }
 
+/** 走行距離だけの記録（#376）。 */
+export type TireOdometerReading = {
+  date: Date;
+  odometer: number;
+};
+
+type OdometerEvent =
+  | { kind: "point"; date: Date; odometer: number }
+  | { kind: "fuel"; date: Date; odometer: number | null; distanceKm: number };
+
 /**
  * 装着中のタイヤが、付け替え時から今どこまで走ったか（総走行距離で返す）。
  *
  * 給油記録の総走行距離は任意入力で、整備記録の値とも連動しないため、最新の1件を
  * そのまま「現在値」にはできない。付け替え時の値から以後の記録を順にたどり、
- * 総走行距離が今の値以上ならそれを採用し、そうでない給油は走行距離を足す。
- * これで値は付け替え時より減らない。
+ * 総走行距離が今の値以上ならそれを採用する。これで値は付け替え時より減らない。
+ *
+ * 給油の走行距離は「前回の給油からの距離」なので、**直前の給油時点の値**に足す（#376）。
+ * 今の値に足すと、間に走行距離の記録や整備が挟まったとき、その分を二重に数えてしまう。
  */
 function computeMountedEndOdometer(
   swap: TireSwap,
   logs: TireLogSample[],
   fuelLogs: TireFuelSample[],
+  readings: TireOdometerReading[],
 ): number {
   const swapDay = jstDay(swap.date);
-  const events = [
+  const events: OdometerEvent[] = [
     ...logs
       .filter((log) => log.id !== swap.id)
-      .map((log) => ({ date: log.date, odometer: log.odometer, distanceKm: 0 })),
-    ...fuelLogs,
+      .map((log) => ({
+        kind: "point" as const,
+        date: log.date,
+        odometer: log.odometer,
+      })),
+    ...readings.map((reading) => ({ kind: "point" as const, ...reading })),
+    ...fuelLogs.map((fuel) => ({ kind: "fuel" as const, ...fuel })),
   ]
     .filter((event) => jstDay(event.date) >= swapDay)
     .sort((left, right) => left.date.getTime() - right.date.getTime());
 
   let odometer = swap.odometer;
+  // 直前の給油時点の値。付け替え前の最後の給油は分からないので、付け替え時の値から始める。
+  let fuelBase = swap.odometer;
 
   for (const event of events) {
     if (event.odometer != null && event.odometer >= odometer) {
       odometer = event.odometer;
-    } else if (jstDay(event.date) > swapDay) {
+      if (event.kind === "fuel") fuelBase = odometer;
+    } else if (event.kind === "fuel" && jstDay(event.date) > swapDay) {
       // 付け替え当日の給油の走行距離は、ほとんどが付け替え前のぶんなので足さない。
-      odometer += event.distanceKm;
+      fuelBase += event.distanceKm;
+      odometer = Math.max(odometer, fuelBase);
     }
   }
 
@@ -126,6 +148,7 @@ export function computeTireUsages(
   tires: TireRecord[],
   logs: TireLogSample[],
   fuelLogs: TireFuelSample[],
+  readings: TireOdometerReading[] = [],
 ): TireUsage[] {
   const swaps = listSwaps(logs);
   const distanceByTireId = new Map<string, number>();
@@ -134,7 +157,7 @@ export function computeTireUsages(
     const next = swaps[index + 1];
     const end = next
       ? next.odometer
-      : computeMountedEndOdometer(swap, logs, fuelLogs);
+      : computeMountedEndOdometer(swap, logs, fuelLogs, readings);
 
     distanceByTireId.set(
       swap.tireId,
