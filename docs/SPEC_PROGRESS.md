@@ -2,7 +2,7 @@
 
 > **他 Agent 向け:** 本ファイルが仕様書（Discord通知機能追加版）に対する実装状況の正本です。  
 > 機能追加・デプロイ完了時は **必ず本ファイルを更新** してください。  
-> **最終更新:** 2026-12-12
+> **最終更新:** 2026-12-15
 
 ## ステータス凡例
 
@@ -229,6 +229,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 仕様書の機能に未実装のものは無い。個々の不具合・改善は GitHub Issues で管理しており、ここには仕様側の残作業だけを置く。
 
 1. **旧 NextAuth・Passkey の残骸の DROP** — `accounts` / `sessions` / `verification_tokens` / `authenticators` と `users.email_verified`。切り戻し余地を残して残置中（#27）。着手するときに Issue を起票する
+2. **ETC の利用履歴・利用額** — 方針は `docs/etc-usage-plan.md`（#384）。guchi-apps/aide#1068（ETC専用の読み取り口）→ #388（取り込み）→ #389（表示）の順に実装する
 
 ---
 
@@ -236,6 +237,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-15 | ETC の利用履歴は、Zaim に口座連携された ETC利用照会サービスの明細を AIDE の ETC 専用の読み取り口から取り込む方針に決め、`docs/etc-usage-plan.md` に残した。実装は guchi-apps/aide#1068・#388・#389 に分けた（#384） |
 | 2026-12-15 | 給油・整備とは別にメーター値だけを記録できるようにし、ホームに今の走行距離・前回の給油から・前回の記録から・今月の走行を出すカードを追加した。記録は今の走行距離の推定（メンテナンスの残り距離・タイヤの走行距離・給油画面の総走行距離・秘書向けの推定値）に混ぜ、同じ日は大きい値を採る（`odometer_readings` テーブルを追加）（#376） |
 | 2026-12-14 | 車両ごとにタイヤを登録し、メンテナンス記録の「装着したタイヤ」からタイヤごとの走行距離と交換の目安までの残りを表示できるようにした（`tires` テーブルと `maintenance_logs.tire_id` を追加）（#375） |
 | 2026-12-14 | develop 向けPRのコンフリクト自動解消の検証コマンドに `npm test` を足し、CI（`ci.yml`）と同じ `lint`・`test`・`build:ci` の3つにそろえた（#379） |
