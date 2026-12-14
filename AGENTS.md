@@ -176,6 +176,8 @@ CI に `rsvg-convert` / `convert` は要らない。
 
 - **項目を足すときは `catalog.ts` と `query.ts` の両方を直す。** 片方だけだと `npm test` が落ちる。
   AIDE は目録に無い項目を落とす
+- **テーブルを足したら `table-exposure.ts` に「出す情報名」か「出さない理由」を宣言する（#373）。**
+  `prisma/schema.prisma` の `model` と宣言・目録が食い違うと `npm test`（CI でも実行）が落ちる
 - **敏感な情報は足さない。** この経路は AIDE のまとめた権限に含まれ、認可済みの接続から確認なしで読める。
   位置が分かるもの（給油所の名前・座標）、ナンバープレート、メールアドレス、家計簿連携の情報は出さない
 - **認証は共有トークン `CAR_CARE_AIDE_DATA_TOKEN`、対象は `AIDE_DATA_USER_EMAIL`（ちょうど1件）。**
@@ -328,9 +330,9 @@ Status = 今どこにいるか、Label = どんな性質・条件があるか、
 
 ## 検証コマンド
 
-**`typecheck` の npm script は無い。** CI（`.github/workflows/ci.yml`）は `lint` と `build:ci` の2つだけを
-実行しており、`build:ci` の `next build` が型チェックを含むためこれで完結している。
-`test` は #169 で追加した `node:test` + `tsx` の最小構成で、**CI では実行していない**（ローカルで確認する）。
+**`typecheck` の npm script は無い。** CI（`.github/workflows/ci.yml`）は `lint`・`test`・`build:ci` を
+実行しており、型チェックは `build:ci` の `next build` が含む。
+`test` は #169 で追加した `node:test` + `tsx` の最小構成で、#373 から CI でも実行する。
 テストランナー（vitest 等）は入れていない。**存在しないコマンドを探さず、下記を使うこと。**
 
 | 目的 | コマンド |
