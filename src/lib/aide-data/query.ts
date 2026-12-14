@@ -29,6 +29,8 @@ export type AideVehicle = {
     isFull: boolean;
   }[];
   maintenanceLogs: MaintenanceLogClientRecord[];
+  /** 走行距離だけの記録（#376）。推定走行距離に混ぜるだけで、一覧としては出さない。 */
+  odometerReadings: { date: Date; odometer: number }[];
 };
 
 export type AideData = {
@@ -130,6 +132,7 @@ function vehicleItems({ vehicles }: AideData, params: Params) {
         v.fuelLogs,
         v.maintenanceLogs,
         v.initialOdometer,
+        v.odometerReadings,
       ),
       active: v.isActive,
     }));
@@ -166,6 +169,7 @@ function maintenanceScheduleItems(
         v.fuelLogs,
         v.maintenanceLogs,
         v.initialOdometer,
+        v.odometerReadings,
       );
 
       return computeMaintenanceSchedule(categories, v.maintenanceLogs, odometer, now).map(

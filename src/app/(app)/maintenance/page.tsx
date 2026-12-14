@@ -6,6 +6,7 @@ import { AppPage } from "@/components/app-page";
 import { MaintenanceList } from "@/components/maintenance-list";
 import { MaintenanceOdometerChart } from "@/components/maintenance-odometer-chart";
 import { MaintenanceSchedulePanel } from "@/components/maintenance-schedule-panel";
+import { TireSection } from "@/components/tire-section";
 import { getCurrentUser } from "@/lib/auth-user";
 import { listFuelLogsForVehicle } from "@/lib/fuel-logs";
 import { ensureMaintenanceCategoriesForUser } from "@/lib/maintenance-categories";
@@ -17,6 +18,9 @@ import {
   buildMaintenanceChartData,
   computeMaintenanceSchedule,
 } from "@/lib/maintenance-stats";
+import { listOdometerReadingsForVehicle } from "@/lib/odometer-readings";
+import { computeTireUsages } from "@/lib/tire-stats";
+import { listTiresForVehicle } from "@/lib/tires";
 import { getActiveVehicle } from "@/lib/vehicles";
 
 export default async function MaintenancePage() {
@@ -36,6 +40,16 @@ export default async function MaintenancePage() {
       ? await listFuelLogsForVehicle(userId, activeVehicle.id)
       : null;
 
+  const tires =
+    userId && activeVehicle
+      ? await listTiresForVehicle(userId, activeVehicle.id)
+      : [];
+
+  const odometerReadings =
+    userId && activeVehicle
+      ? await listOdometerReadingsForVehicle(userId, activeVehicle.id)
+      : [];
+
   const clientMaintenanceLogs = maintenanceLogs
     ? serializeMaintenanceLogsForClient(maintenanceLogs)
     : [];
@@ -53,6 +67,7 @@ export default async function MaintenancePage() {
         fuelOdometerSamples,
         clientMaintenanceLogs,
         activeVehicle.initialOdometer,
+        odometerReadings,
       )
     : null;
 
@@ -63,6 +78,13 @@ export default async function MaintenancePage() {
         chartData.currentOdometerKm,
       )
     : [];
+
+  const tireUsages = computeTireUsages(
+    tires,
+    clientMaintenanceLogs,
+    fuelOdometerSamples,
+    odometerReadings,
+  );
 
   return (
     <main className="flex min-h-full flex-1 flex-col">
@@ -100,6 +122,8 @@ export default async function MaintenancePage() {
               currentOdometerKm={chartData?.currentOdometerKm ?? null}
             />
 
+            <TireSection vehicleId={activeVehicle.id} tires={tireUsages} />
+
             {chartData && (
               <section className="app-card space-y-4">
                 <div>
@@ -127,6 +151,7 @@ export default async function MaintenancePage() {
               <MaintenanceList
                 maintenanceLogs={clientMaintenanceLogs}
                 categories={categories}
+                tires={tires}
               />
             )}
           </>

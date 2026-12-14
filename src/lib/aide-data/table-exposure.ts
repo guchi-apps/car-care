@@ -25,6 +25,8 @@ export const TABLE_EXPOSURE: Record<string, TableExposure> = {
   MaintenanceLog: {
     expose: ["vehicles", "maintenance_logs", "maintenance_schedule"],
   },
+  Tire: { hidden: "秘書向けの目録には未掲載（タイヤの走行距離を返す口は作っていない）" },
+  OdometerReading: { expose: ["vehicles", "maintenance_schedule"] },
   FuelLog: { expose: ["vehicles", "maintenance_schedule", "fuel_logs"] },
   KakeiboSetting: { hidden: "家計簿連携の設定。生活情報ではない" },
 };

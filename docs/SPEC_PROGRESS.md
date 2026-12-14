@@ -104,6 +104,8 @@
 | メンテナンス費用 0 円登録（同時作業の記録用） | ✅ | `MIN_MAINTENANCE_COST = 0`, フォーム・Server Action バリデーション |
 | 整備履歴のカテゴリフィルター | ✅ | `maintenance-list.tsx`（カテゴリタップで絞り込み） |
 | カテゴリ色の統一（グラフ凡例・整備履歴） | ✅ | `maintenance-category-colors.ts` |
+| タイヤごとの走行距離の管理（付け替えの記録・交換の目安） | ✅ | `tire-section.tsx`, `tires.ts`, `tire-stats.ts`（`maintenance_logs.tire_id` を区切りに集計） |
+| 走行距離だけの記録（ホームのカード・車両詳細の履歴・前回の給油から何km） | ✅ | `home-odometer-card.tsx`, `odometer-reading-section.tsx`, `odometer-readings.ts`, `odometer-summary.ts`（`odometer_readings` を今の走行距離の推定に混ぜる） |
 
 ### ④ 車両管理
 
@@ -234,6 +236,8 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-15 | 給油・整備とは別にメーター値だけを記録できるようにし、ホームに今の走行距離・前回の給油から・前回の記録から・今月の走行を出すカードを追加した。記録は今の走行距離の推定（メンテナンスの残り距離・タイヤの走行距離・給油画面の総走行距離・秘書向けの推定値）に混ぜ、同じ日は大きい値を採る（`odometer_readings` テーブルを追加）（#376） |
+| 2026-12-14 | 車両ごとにタイヤを登録し、メンテナンス記録の「装着したタイヤ」からタイヤごとの走行距離と交換の目安までの残りを表示できるようにした（`tires` テーブルと `maintenance_logs.tire_id` を追加）（#375） |
 | 2026-12-14 | develop 向けPRのコンフリクト自動解消の検証コマンドに `npm test` を足し、CI（`ci.yml`）と同じ `lint`・`test`・`build:ci` の3つにそろえた（#379） |
 | 2026-12-12 | 全テーブルについて、秘書向けの目録へ「出す情報名」か「出さない理由」を宣言する `src/lib/aide-data/table-exposure.ts` を足し、宣言漏れ・実在しないテーブル・目録との食い違いで落ちるテストを追加した。CI に `npm test` を足した（#373） |
 | 2026-12-12 | 秘書（AIDE の汎用読み取り道具）から車両・整備記録・次の整備までの残り・給油記録を引けるように、読み取り専用の目録と取得の API（`/api/aide-data/catalog`・`/api/aide-data/query`）を追加した。共有トークン `CAR_CARE_AIDE_DATA_TOKEN` の Bearer で認証し、`AIDE_DATA_USER_EMAIL` の利用者のデータだけを返す。本番で使うにはトークンの登録と AIDE 側の接続設定が要る（#368） |

@@ -6,6 +6,12 @@ import { AppPage } from "@/components/app-page";
 import { MaintenanceForm } from "@/components/maintenance-form";
 import { getCurrentUser } from "@/lib/auth-user";
 import { ensureMaintenanceCategoriesForUser } from "@/lib/maintenance-categories";
+import {
+  listMaintenanceLogsForVehicle,
+  serializeMaintenanceLogsForClient,
+} from "@/lib/maintenance-logs";
+import { getMountedTireId } from "@/lib/tire-stats";
+import { listTiresForVehicle } from "@/lib/tires";
 import { getActiveVehicle } from "@/lib/vehicles";
 
 export default async function MaintenanceNewPage() {
@@ -14,6 +20,17 @@ export default async function MaintenanceNewPage() {
   const activeVehicle = userId ? await getActiveVehicle(userId) : null;
 
   const categories = userId ? await ensureMaintenanceCategoriesForUser(userId) : [];
+
+  const [tires, maintenanceLogs] =
+    userId && activeVehicle
+      ? await Promise.all([
+          listTiresForVehicle(userId, activeVehicle.id),
+          listMaintenanceLogsForVehicle(userId, activeVehicle.id),
+        ])
+      : [[], null];
+  const mountedTireId = getMountedTireId(
+    serializeMaintenanceLogsForClient(maintenanceLogs ?? []),
+  );
 
   return (
     <main className="flex min-h-full flex-1 flex-col">
@@ -38,7 +55,12 @@ export default async function MaintenanceNewPage() {
             </Link>
           </section>
         ) : (
-          <MaintenanceForm vehicleId={activeVehicle.id} categories={categories} />
+          <MaintenanceForm
+            vehicleId={activeVehicle.id}
+            categories={categories}
+            tires={tires}
+            mountedTireId={mountedTireId}
+          />
         )}
       </AppPage>
     </main>

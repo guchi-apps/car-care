@@ -2,6 +2,7 @@ import { AppHeader } from "@/components/app-header";
 import { AppPage } from "@/components/app-page";
 import { HomeMaintenanceAlerts } from "@/components/home-maintenance-alerts";
 import { HomeMonthlyCosts } from "@/components/home-monthly-costs";
+import { HomeOdometerCard } from "@/components/home-odometer-card";
 import { HomeQuickActions } from "@/components/home-quick-actions";
 import { HomeWelcomeCard } from "@/components/home-welcome-card";
 import { getCurrentUser } from "@/lib/auth-user";
@@ -16,6 +17,8 @@ import {
   computeMaintenanceSchedule,
   getMaintenanceAlerts,
 } from "@/lib/maintenance-stats";
+import { listOdometerReadingsForVehicle } from "@/lib/odometer-readings";
+import { computeOdometerSummary } from "@/lib/odometer-summary";
 import { computeVehicleMonthlyCosts } from "@/lib/vehicle-costs";
 import { getActiveVehicle, listVehicles } from "@/lib/vehicles";
 
@@ -29,13 +32,14 @@ export default async function HomePage() {
     userId ? ensureMaintenanceCategoriesForUser(userId) : Promise.resolve([]),
   ]);
 
-  const [fuelLogs, maintenanceLogs] =
+  const [fuelLogs, maintenanceLogs, odometerReadings] =
     userId && activeVehicle
       ? await Promise.all([
           listFuelLogsForVehicle(userId, activeVehicle.id),
           listMaintenanceLogsForVehicle(userId, activeVehicle.id),
+          listOdometerReadingsForVehicle(userId, activeVehicle.id),
         ])
-      : [null, null];
+      : [null, null, []];
 
   const clientMaintenanceLogs = maintenanceLogs
     ? serializeMaintenanceLogsForClient(maintenanceLogs)
@@ -53,6 +57,16 @@ export default async function HomePage() {
         categories,
         fuelOdometerSamples,
         clientMaintenanceLogs,
+        activeVehicle.initialOdometer,
+        odometerReadings,
+      )
+    : null;
+
+  const odometerSummary = activeVehicle
+    ? computeOdometerSummary(
+        fuelOdometerSamples,
+        clientMaintenanceLogs,
+        odometerReadings,
         activeVehicle.initialOdometer,
       )
     : null;
@@ -86,6 +100,14 @@ export default async function HomePage() {
             activeVehicle={activeVehicle}
             vehicleCount={vehicles.length}
             userName={user?.name}
+          />
+        )}
+
+        {activeVehicle && odometerSummary && (
+          <HomeOdometerCard
+            vehicleId={activeVehicle.id}
+            vehicleName={activeVehicle.name}
+            summary={odometerSummary}
           />
         )}
 

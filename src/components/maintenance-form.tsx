@@ -11,15 +11,23 @@ import {
 import { MaintenanceFormFields } from "@/components/maintenance-form-fields";
 import { useMaintenanceModalClose } from "@/components/maintenance-modal";
 import type { MaintenanceCategoryRecord } from "@/lib/maintenance-category-types";
+import type { TireRecord } from "@/lib/tire-stats";
 
 const initialState: MaintenanceActionState = { ok: false };
 
 type MaintenanceFormProps = {
   vehicleId: string;
   categories: MaintenanceCategoryRecord[];
+  tires: TireRecord[];
+  mountedTireId: string | null;
 };
 
-export function MaintenanceForm({ vehicleId, categories }: MaintenanceFormProps) {
+export function MaintenanceForm({
+  vehicleId,
+  categories,
+  tires,
+  mountedTireId,
+}: MaintenanceFormProps) {
   const router = useRouter();
   const closeModal = useMaintenanceModalClose();
   const boundAction = createMaintenanceLogAction.bind(null, vehicleId);
@@ -52,7 +60,11 @@ export function MaintenanceForm({ vehicleId, categories }: MaintenanceFormProps)
       </p>
 
       <form ref={formRef} action={formAction} className="mt-5 space-y-4">
-        <MaintenanceFormFields categories={categories} />
+        <MaintenanceFormFields
+          categories={categories}
+          tires={tires}
+          mountedTireId={mountedTireId}
+        />
 
         {state.error && <p className="app-alert-error">{state.error}</p>}
 

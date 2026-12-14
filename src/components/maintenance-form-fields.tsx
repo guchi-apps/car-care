@@ -6,17 +6,23 @@ import {
   MIN_MAINTENANCE_COST,
 } from "@/lib/maintenance-constants";
 import type { MaintenanceLogClientRecord } from "@/lib/maintenance-types";
+import type { TireRecord } from "@/lib/tire-stats";
 import { formatDateForInput } from "@/lib/vehicle-display";
 
 type MaintenanceFormFieldsProps = {
   maintenanceLog?: MaintenanceLogClientRecord;
   categories: MaintenanceCategoryRecord[];
+  tires: TireRecord[];
+  /** 新規登録で「いまの装着」を案内するためのタイヤ ID。 */
+  mountedTireId?: string | null;
   idPrefix?: string;
 };
 
 export function MaintenanceFormFields({
   maintenanceLog,
   categories,
+  tires,
+  mountedTireId,
   idPrefix = "maintenance",
 }: MaintenanceFormFieldsProps) {
   const dateId = `${idPrefix}-date`;
@@ -24,6 +30,12 @@ export function MaintenanceFormFields({
   const odometerId = `${idPrefix}-odometer`;
   const costId = `${idPrefix}-cost`;
   const notesId = `${idPrefix}-notes`;
+  const tireSelectId = `${idPrefix}-tire`;
+  // 使用終了のタイヤは、その記録が指している場合だけ残す（外すと保存で消えるため）。
+  const tireOptions = tires.filter(
+    (tire) => !tire.isRetired || tire.id === maintenanceLog?.tireId,
+  );
+  const mountedTire = tires.find((tire) => tire.id === mountedTireId);
 
   return (
     <>
@@ -66,6 +78,32 @@ export function MaintenanceFormFields({
           ))}
         </select>
       </div>
+
+      {tireOptions.length > 0 && (
+        <div>
+          <label htmlFor={tireSelectId} className="app-label">
+            装着したタイヤ（任意）
+          </label>
+          <select
+            id={tireSelectId}
+            name="tireId"
+            defaultValue={maintenanceLog?.tireId ?? ""}
+            className="app-input"
+          >
+            <option value="">変更しない</option>
+            {tireOptions.map((tire) => (
+              <option key={tire.id} value={tire.id}>
+                {tire.name}
+                {tire.isRetired && "（使用終了）"}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-slate-500">
+            {mountedTire && `いまの装着: ${mountedTire.name}。`}
+            タイヤを付け替えた記録でだけ選びます
+          </p>
+        </div>
+      )}
 
       <div>
         <label htmlFor={odometerId} className="app-label">
