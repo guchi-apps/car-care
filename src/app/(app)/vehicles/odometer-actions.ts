@@ -141,11 +141,9 @@ export async function deleteOdometerReadingAction(
 ): Promise<OdometerActionState> {
   try {
     const userId = await requireUserId();
-    const deleted = await deleteOdometerReading(userId, readingId);
-
-    if (!deleted) {
-      return { ok: false, error: "記録が見つかりません" };
-    }
+    // 対象が無くても成功にして画面を更新する。削除の応答が通信で失われた後の再試行では、
+    // 記録はもう消えていて、更新しないと画面に行が残り続ける（#397）。
+    await deleteOdometerReading(userId, readingId);
 
     revalidateOdometerPaths(vehicleId);
 
