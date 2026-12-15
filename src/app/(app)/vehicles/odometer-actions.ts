@@ -64,7 +64,7 @@ function parseOdometer(value: FormDataEntryValue | null) {
 }
 
 function revalidateOdometerPaths(vehicleId: string) {
-  revalidatePath("/");
+  revalidatePath("/odometer");
   revalidatePath("/fuel");
   revalidatePath("/maintenance");
   revalidatePath(`/vehicles/${vehicleId}`);

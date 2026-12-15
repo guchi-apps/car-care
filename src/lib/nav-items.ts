@@ -16,6 +16,15 @@ const fuelIconBg = "bg-amber-100 dark:bg-amber-900/40";
 
 export const menuItems: MenuItem[] = [
   {
+    title: "走行距離",
+    desc: "今のメーター値・走行距離の記録",
+    icon: "gauge",
+    href: "/odometer",
+    ready: true,
+    accent: "bg-surface hover:border-sky-400 dark:hover:border-sky-500",
+    iconBg: "bg-sky-100 dark:bg-sky-900/40",
+  },
+  {
     title: "給油",
     desc: "燃費・ガソリン代・履歴",
     icon: "chart",
@@ -64,7 +73,6 @@ export type NavItem = {
 };
 
 export const navItems: NavItem[] = [
-  { title: "ホーム", href: "/", icon: "home" },
   ...menuItems.map(({ title, href, icon, ready }) => ({
     title,
     href,
@@ -90,8 +98,9 @@ export function isNavActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** モバイル下部ナビ（給油・メンテナンス） */
+/** モバイル下部ナビ（走行距離・給油・メンテナンス）。走行距離は旧ホームの代わり（#403） */
 export const bottomNavItems: NavItem[] = [
+  { title: "走行距離", href: "/odometer", icon: "gauge" },
   { title: "給油", href: "/fuel", icon: "chart" },
   { title: "メンテナンス", href: "/maintenance", icon: "wrench" },
 ];

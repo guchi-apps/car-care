@@ -105,7 +105,7 @@
 | 整備履歴のカテゴリフィルター | ✅ | `maintenance-list.tsx`（カテゴリタップで絞り込み） |
 | カテゴリ色の統一（グラフ凡例・整備履歴） | ✅ | `maintenance-category-colors.ts` |
 | タイヤごとの走行距離の管理（付け替えの記録・交換の目安） | ✅ | `tire-section.tsx`, `tires.ts`, `tire-stats.ts`（`maintenance_logs.tire_id` を区切りに集計） |
-| 走行距離だけの記録（ホームのカード・車両詳細の履歴・前回の給油から何km） | ✅ | `home-odometer-card.tsx`, `odometer-reading-section.tsx`, `odometer-readings.ts`, `odometer-summary.ts`（`odometer_readings` を今の走行距離の推定に混ぜる） |
+| 走行距離だけの記録（走行距離画面 `/odometer` のカード・車両詳細の履歴・前回の給油から何km） | ✅ | `home-odometer-card.tsx`, `odometer-reading-section.tsx`, `odometer-readings.ts`, `odometer-summary.ts`（`odometer_readings` を今の走行距離の推定に混ぜる） |
 
 ### ④ 車両管理
 
@@ -241,6 +241,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 | 2026-12-15 | 走行距離の記録の削除が通信エラーになったあと、もう一度削除すると「記録が見つかりません」になって行が残ることがある不具合を直した。ETC 取り込み方針に、明細id が取れない行と区間の持ち方を書き足した（#397） |
 | 2026-12-15 | ETC の利用明細を AIDE から定期的に取り込み、設定画面で選んだ車両に保存するようにした。家計簿連携の許可アカウントで、共有トークン `AIDE_CARCARE_ETC_TOKEN` が取れる環境にだけ欄を出す（`etc_usages`・`etc_settings` テーブルを追加）（#388） |
 | 2026-12-15 | ETC の利用履歴は、Zaim に口座連携された ETC利用照会サービスの明細を AIDE の ETC 専用の読み取り口から取り込む方針に決め、`docs/etc-usage-plan.md` に残した。実装は guchi-apps/aide#1068・#388・#389 に分けた（#384） |
+| 2026-12-15 | 走行距離画面（`/odometer`）を新設し、スマホの下部メニューの一番左に「走行距離」を追加した。旧ホームの内容（走行距離カード・整備のお知らせ・記録を追加・今月の維持費）はこの画面へ移し、`/` は `/odometer` へ移動する。サイドバーの「ホーム」も「走行距離」に置き換え（#403） |
 | 2026-12-15 | 給油・整備とは別にメーター値だけを記録できるようにし、ホームに今の走行距離・前回の給油から・前回の記録から・今月の走行を出すカードを追加した。記録は今の走行距離の推定（メンテナンスの残り距離・タイヤの走行距離・給油画面の総走行距離・秘書向けの推定値）に混ぜ、同じ日は大きい値を採る（`odometer_readings` テーブルを追加）（#376） |
 | 2026-12-15 | 装着中タイヤの走行距離を、同じ日に給油と走行距離の記録があると多く数えることがある不具合を直した。走行距離の記録の削除が通信エラーで失敗したあと、削除ボタンが押せないままになる不具合も直した（#391） |
 | 2026-12-14 | 車両ごとにタイヤを登録し、メンテナンス記録の「装着したタイヤ」からタイヤごとの走行距離と交換の目安までの残りを表示できるようにした（`tires` テーブルと `maintenance_logs.tire_id` を追加）（#375） |
