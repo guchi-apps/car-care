@@ -33,7 +33,7 @@ export function HomeMonthlyCosts({
         <h2 className="app-section-title">今月の維持費</h2>
         <p className="mt-1 text-sm app-text-muted">
           {showEtc
-            ? "ガソリン代・メンテナンス費用・高速料金の合計"
+            ? "ガソリン代・メンテナンス費用・高速料金（選択中の車両の分）の合計"
             : "ガソリン代とメンテナンス費用の合計"}
           （{currentMonth.label}）
         </p>
