@@ -27,10 +27,12 @@ export function AppShell({
   children,
   user,
   activeVehicle,
+  showEtc = false,
 }: {
   children: React.ReactNode;
   user: SidebarUser | null;
   activeVehicle: VehicleInfo | null;
+  showEtc?: boolean;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -45,10 +47,10 @@ export function AppShell({
   return (
     <SidebarContext.Provider value={{ openSidebar }}>
       <div className="flex min-h-full">
-        <AppSidebar open={sidebarOpen} onClose={closeSidebar} user={user} />
+        <AppSidebar open={sidebarOpen} onClose={closeSidebar} user={user} showEtc={showEtc} />
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
         <VehicleInfoButton vehicle={activeVehicle} />
-        <AppBottomNav />
+        <AppBottomNav showEtc={showEtc} />
       </div>
     </SidebarContext.Provider>
   );

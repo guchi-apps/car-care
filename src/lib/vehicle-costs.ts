@@ -5,6 +5,8 @@ export type VehicleMonthlyCost = {
   label: string;
   fuelCost: number;
   maintenanceCost: number;
+  /** 高速料金（ETC。取り込み済みの明細が無いときは 0）。 */
+  etcCost: number;
   totalCost: number;
 };
 
@@ -36,22 +38,26 @@ function buildMonthlyCost(
   monthKey: string,
   fuelTotals: Map<string, number>,
   maintenanceTotals: Map<string, number>,
+  etcTotals: Map<string, number>,
 ): VehicleMonthlyCost {
   const fuelCost = fuelTotals.get(monthKey) ?? 0;
   const maintenanceCost = maintenanceTotals.get(monthKey) ?? 0;
+  const etcCost = etcTotals.get(monthKey) ?? 0;
 
   return {
     monthKey,
     label: formatMonthLabel(monthKey),
     fuelCost,
     maintenanceCost,
-    totalCost: fuelCost + maintenanceCost,
+    etcCost,
+    totalCost: fuelCost + maintenanceCost + etcCost,
   };
 }
 
 export function computeVehicleMonthlyCosts(
   fuelLogs: { date: Date; totalCost: number }[],
   maintenanceLogs: { date: Date; cost: number }[],
+  etcUsages: { date: Date; cost: number }[] = [],
   today: Date = new Date(),
 ): { currentMonth: VehicleMonthlyCost; previousMonth: VehicleMonthlyCost } {
   const fuelTotals = sumCostsByMonth(
@@ -61,11 +67,13 @@ export function computeVehicleMonthlyCosts(
     maintenanceLogs.map((log) => ({ date: log.date, cost: log.cost })),
   );
 
+  const etcTotals = sumCostsByMonth(etcUsages);
+
   const currentMonthKey = getMonthKey(today);
   const previousMonthKey = getPreviousMonthKey(currentMonthKey);
 
   return {
-    currentMonth: buildMonthlyCost(currentMonthKey, fuelTotals, maintenanceTotals),
-    previousMonth: buildMonthlyCost(previousMonthKey, fuelTotals, maintenanceTotals),
+    currentMonth: buildMonthlyCost(currentMonthKey, fuelTotals, maintenanceTotals, etcTotals),
+    previousMonth: buildMonthlyCost(previousMonthKey, fuelTotals, maintenanceTotals, etcTotals),
   };
 }
