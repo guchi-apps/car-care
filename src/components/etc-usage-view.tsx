@@ -10,9 +10,12 @@ export function EtcUsageView({ summary }: { summary: EtcUsageSummary }) {
   return (
     <div className="space-y-6">
       <section className="app-card">
-        <p className="text-xs font-medium text-muted">今月の高速料金</p>
+        <p className="text-xs font-medium text-muted">今月の高速料金（全車両の合計）</p>
         <p className="mt-1 text-2xl font-bold text-foreground">
           {formatCurrency(summary.currentMonthAmount)}
+        </p>
+        <p className="mt-1 text-xs app-text-subtle">
+          走行距離画面の高速料金は、選択中の車両に取り込んだ分だけです。
         </p>
       </section>
 
