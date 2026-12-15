@@ -81,6 +81,9 @@ export const navItems: NavItem[] = [
   })),
 ];
 
+/** ETC の利用明細（#389）。許可されたアカウントにだけ、サイドバーと下部メニューへ足す。 */
+export const etcNavItem: NavItem = { title: "ETC", href: "/etc", icon: "route" };
+
 /** Bottom nav / sidebar のアクティブ判定 */
 export function isNavActive(pathname: string, href: string) {
   if (href === "/") {

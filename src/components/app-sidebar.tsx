@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
 import { SignOutButton } from "@/components/sign-out-button";
 import { APP_VERSION } from "@/lib/app-version";
-import { isNavActive, navItems } from "@/lib/nav-items";
+import { etcNavItem, isNavActive, navItems } from "@/lib/nav-items";
 
 export type SidebarUser = {
   name: string | null;
@@ -16,6 +16,8 @@ export type SidebarUser = {
 };
 
 type AppSidebarProps = {
+  /** ETC の項目を出す（許可されたアカウントだけ）。 */
+  showEtc?: boolean;
   open: boolean;
   onClose: () => void;
   user: SidebarUser | null;
@@ -59,8 +61,9 @@ function SidebarAccount({ user }: { user: SidebarUser | null }) {
   );
 }
 
-export function AppSidebar({ open, onClose, user }: AppSidebarProps) {
+export function AppSidebar({ open, onClose, user, showEtc = false }: AppSidebarProps) {
   const pathname = usePathname();
+  const items = showEtc ? [...navItems, etcNavItem] : navItems;
 
   return (
     <>
@@ -87,7 +90,7 @@ export function AppSidebar({ open, onClose, user }: AppSidebarProps) {
 
         <nav className="flex-1 overflow-y-auto p-3">
           <ul className="space-y-1">
-            {navItems.map((item) => {
+            {items.map((item) => {
               const active = item.href ? isNavActive(pathname, item.href) : false;
               const disabled = !item.href;
 

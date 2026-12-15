@@ -229,7 +229,6 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 仕様書の機能に未実装のものは無い。個々の不具合・改善は GitHub Issues で管理しており、ここには仕様側の残作業だけを置く。
 
 1. **旧 NextAuth・Passkey の残骸の DROP** — `accounts` / `sessions` / `verification_tokens` / `authenticators` と `users.email_verified`。切り戻し余地を残して残置中（#27）。着手するときに Issue を起票する
-2. **ETC の利用履歴・利用額** — 方針は `docs/etc-usage-plan.md`（#384）。guchi-apps/aide#1068（ETC専用の読み取り口）→ #388（取り込み・実装済み）→ #389（表示）の順に実装する
 
 ---
 
@@ -237,6 +236,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-15 | ETC の月ごとの利用額・よく使う区間・直近の利用履歴を見る `/etc` ページを追加し、下部メニューとサイドバーに「ETC」を足した。走行距離画面の「今月の維持費」にも高速料金を加えた。車両では分けず全車両分をまとめて出す。取り込みと同じ許可アカウントにだけ出る（#389） |
 | 2026-12-15 | 車両の削除確認の案内に、一緒に消えるタイヤ・走行距離の記録・ETC利用明細と、ETC の取り込みが止まることを足した（#401） |
 | 2026-12-15 | 走行距離の記録の削除が通信エラーになったあと、もう一度削除すると「記録が見つかりません」になって行が残ることがある不具合を直した。ETC 取り込み方針に、明細id が取れない行と区間の持ち方を書き足した（#397） |
 | 2026-12-15 | ETC の利用明細を AIDE から定期的に取り込み、設定画面で選んだ車両に保存するようにした。家計簿連携の許可アカウントで、共有トークン `AIDE_CARCARE_ETC_TOKEN` が取れる環境にだけ欄を出す（`etc_usages`・`etc_settings` テーブルを追加）（#388） |

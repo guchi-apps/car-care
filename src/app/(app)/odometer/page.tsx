@@ -6,6 +6,8 @@ import { HomeOdometerCard } from "@/components/home-odometer-card";
 import { HomeQuickActions } from "@/components/home-quick-actions";
 import { HomeWelcomeCard } from "@/components/home-welcome-card";
 import { getCurrentUser } from "@/lib/auth-user";
+import { isEtcAvailableFor } from "@/lib/etc/sync";
+import { sumEtcAmountsByMonthForVehicle } from "@/lib/etc/usage";
 import { listFuelLogsForVehicle } from "@/lib/fuel-logs";
 import { ensureMaintenanceCategoriesForUser } from "@/lib/maintenance-categories";
 import {
@@ -32,14 +34,20 @@ export default async function OdometerPage() {
     userId ? ensureMaintenanceCategoriesForUser(userId) : Promise.resolve([]),
   ]);
 
-  const [fuelLogs, maintenanceLogs, odometerReadings] =
+  const etcAvailable = await isEtcAvailableFor(user?.email);
+
+  const [fuelLogs, maintenanceLogs, odometerReadings, etcUsages] =
     userId && activeVehicle
       ? await Promise.all([
           listFuelLogsForVehicle(userId, activeVehicle.id),
           listMaintenanceLogsForVehicle(userId, activeVehicle.id),
           listOdometerReadingsForVehicle(userId, activeVehicle.id),
+          // 明細が無い車両・許可されていない環境では高速料金の欄ごと出さない（#389）
+          etcAvailable
+            ? sumEtcAmountsByMonthForVehicle(userId, activeVehicle.id)
+            : Promise.resolve([]),
         ])
-      : [null, null, []];
+      : [null, null, [], []];
 
   const clientMaintenanceLogs = maintenanceLogs
     ? serializeMaintenanceLogsForClient(maintenanceLogs)
@@ -84,6 +92,7 @@ export default async function OdometerPage() {
   const monthlyCosts = computeVehicleMonthlyCosts(
     fuelLogs ?? [],
     clientMaintenanceLogs,
+    etcUsages,
   );
 
   return (
@@ -113,7 +122,7 @@ export default async function OdometerPage() {
 
         <HomeQuickActions />
 
-        <HomeMonthlyCosts {...monthlyCosts} />
+        <HomeMonthlyCosts {...monthlyCosts} showEtc={etcUsages.length > 0} />
       </AppPage>
     </main>
   );
