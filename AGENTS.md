@@ -237,6 +237,16 @@ AIDE 経由で Zaim の Web 版（my.zaim.net）の入力画面から行う。
   一方で環境変数は `ZAIM_ALLOWED_EMAILS` のまま（1Password・`secrets-manifest.tsv`・`deploy.yml`・
   VPS の `.env` が連動するため据え置き）
 
+## ETC利用明細の取り込み（#388）
+
+AIDE の ETC 専用の読み取り口（guchi-apps/aide#1068）を読み、`etc_usages` に溜める。方針は
+[`docs/etc-usage-plan.md`](./docs/etc-usage-plan.md)、実装は `src/lib/etc/`。
+
+- **AIDE が返すのは直近の約2か月分だけ。** 古い履歴は car-care の DB にしか無い
+- **削除の判定は `reconcile.ts` の条件を緩めない。** 応答が欠けているだけで明細が消えると、取り直せないことがある
+- **区間・日付は秘書向けAPIにもログにも出さない**（行動範囲が分かる）
+- 許可アカウントは家計簿連携と同じ `ZAIM_ALLOWED_EMAILS`
+
 ## 本番デプロイとDBユーザー
 
 本番の共有 MariaDB では、アプリのランタイムが使う通常ユーザー（`SHARED_DB_USER`）に `ALTER` 権限が

@@ -32,6 +32,7 @@ model User {
   gasStationBrands      GasStationBrand[]
   registeredGasStations RegisteredGasStation[]
   kakeiboSetting        KakeiboSetting?
+  etcSetting            EtcSetting?
 
   @@map("users")
 }
@@ -136,6 +137,8 @@ model Vehicle {
   fuelLogs         FuelLog[]
   tires            Tire[]
   odometerReadings OdometerReading[]
+  etcUsages        EtcUsage[]
+  etcSettings      EtcSetting[]
 
   @@map("vehicles")
 }
@@ -304,4 +307,40 @@ model KakeiboSetting {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("kakeibo_settings")
+}
+
+/// ETC の利用明細（#388）。AIDE の ETC 専用の読み取り口から取り込む。区間と日付から行動範囲が
+/// 分かるため、秘書向けの読み取りAPIには出さない。ナンバー・カード番号は持たない。
+model EtcUsage {
+  id          String   @id @default(cuid())
+  vehicleId   String   @map("vehicle_id")
+  /// Zaim の明細id。重複防止に使う。
+  zaimMoneyId String   @unique @map("zaim_money_id")
+  date        DateTime @db.Date
+  amount      Int
+  /// 利用区間（Zaim のメモ欄の文字列そのまま。空のことがある）。
+  section     String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, date])
+  @@map("etc_usages")
+}
+
+/// ETC 明細の取り込み先の車両。**ユーザーごとに1件**で、行が無ければ取り込まない（#388）。
+model EtcSetting {
+  id             String    @id @default(cuid())
+  userId         String    @unique @map("user_id")
+  vehicleId      String    @map("vehicle_id")
+  /// 最後に取り込めた日時。
+  lastImportedAt DateTime? @map("last_imported_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@map("etc_settings")
 }
