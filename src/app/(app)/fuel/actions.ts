@@ -429,7 +429,7 @@ export async function createFuelLogAction(
     revalidatePath("/fuel");
     revalidatePath("/fuel/new");
     revalidatePath("/settings");
-    revalidatePath("/");
+    revalidatePath("/odometer");
 
     return {
       ok: true,
@@ -492,7 +492,7 @@ export async function updateFuelLogAction(
     revalidatePath("/fuel");
     revalidatePath("/fuel/new");
     revalidatePath("/settings");
-    revalidatePath("/");
+    revalidatePath("/odometer");
 
     return { ok: true, resetToken: Date.now() };
   } catch {
@@ -513,7 +513,7 @@ export async function deleteFuelLogAction(
 
     revalidatePath("/fuel");
     revalidatePath("/fuel/new");
-    revalidatePath("/");
+    revalidatePath("/odometer");
 
     return { ok: true, resetToken: Date.now() };
   } catch {
@@ -539,7 +539,7 @@ export async function deleteFuelLogsAction(
 
     revalidatePath("/fuel");
     revalidatePath("/fuel/new");
-    revalidatePath("/");
+    revalidatePath("/odometer");
 
     return { ok: true, resetToken: Date.now() };
   } catch {

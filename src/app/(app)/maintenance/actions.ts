@@ -171,7 +171,7 @@ async function requireVehicleForUser(userId: string, vehicleId: string) {
 function revalidateMaintenancePaths() {
   revalidatePath("/maintenance");
   revalidatePath("/maintenance/new");
-  revalidatePath("/");
+  revalidatePath("/odometer");
 }
 
 export async function createMaintenanceLogAction(
