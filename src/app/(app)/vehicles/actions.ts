@@ -237,7 +237,7 @@ function parseVehicleForm(formData: FormData) {
 
 function revalidateVehiclePaths(vehicleId?: string) {
   revalidatePath("/vehicles");
-  revalidatePath("/");
+  revalidatePath("/odometer");
   revalidatePath("/fuel");
   revalidatePath("/fuel/new");
 

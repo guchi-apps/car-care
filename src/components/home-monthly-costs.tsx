@@ -1,9 +1,13 @@
+import Link from "next/link";
+
 import { formatCurrency } from "@/lib/fuel-display";
 import type { VehicleMonthlyCost } from "@/lib/vehicle-costs";
 
 type HomeMonthlyCostsProps = {
   currentMonth: VehicleMonthlyCost;
   previousMonth: VehicleMonthlyCost;
+  /** ETC の明細がある（高速料金を出して /etc へのリンクを張る）。 */
+  showEtc?: boolean;
 };
 
 function formatCostDiff(currentTotal: number, previousTotal: number): string {
@@ -21,13 +25,17 @@ function formatCostDiff(currentTotal: number, previousTotal: number): string {
 export function HomeMonthlyCosts({
   currentMonth,
   previousMonth,
+  showEtc = false,
 }: HomeMonthlyCostsProps) {
   return (
     <section className="app-card space-y-4">
       <div>
         <h2 className="app-section-title">今月の維持費</h2>
         <p className="mt-1 text-sm app-text-muted">
-          ガソリン代とメンテナンス費用の合計（{currentMonth.label}）
+          {showEtc
+            ? "ガソリン代・メンテナンス費用・高速料金の合計"
+            : "ガソリン代とメンテナンス費用の合計"}
+          （{currentMonth.label}）
         </p>
       </div>
 
@@ -42,6 +50,7 @@ export function HomeMonthlyCosts({
           <p className="mt-2 text-sm app-text-muted">
             ガソリン {formatCurrency(currentMonth.fuelCost)} + メンテ{" "}
             {formatCurrency(currentMonth.maintenanceCost)}
+            {showEtc && ` + 高速 ${formatCurrency(currentMonth.etcCost)}`}
           </p>
           <p className="mt-2 text-xs app-text-subtle">
             {formatCostDiff(currentMonth.totalCost, previousMonth.totalCost)}
@@ -58,9 +67,19 @@ export function HomeMonthlyCosts({
           <p className="mt-2 text-sm app-text-muted">
             ガソリン {formatCurrency(previousMonth.fuelCost)} + メンテ{" "}
             {formatCurrency(previousMonth.maintenanceCost)}
+            {showEtc && ` + 高速 ${formatCurrency(previousMonth.etcCost)}`}
           </p>
         </div>
       </div>
+
+      {showEtc && (
+        <Link
+          href="/etc"
+          className="inline-block text-sm text-accent-text underline-offset-2 hover:underline"
+        >
+          ETCの利用を見る ›
+        </Link>
+      )}
     </section>
   );
 }

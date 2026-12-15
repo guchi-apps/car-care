@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import { getCurrentUser } from "@/lib/auth-user";
+import { isEtcAvailableFor } from "@/lib/etc/sync";
 import {
   formatDateJa,
   formatFuelType,
@@ -13,6 +14,9 @@ export default async function AuthenticatedLayout({
   children: React.ReactNode;
 }>) {
   const user = await getCurrentUser();
+
+  // ETC は許可されたアカウントにだけメニューへ出す（#389）
+  const showEtc = user ? await isEtcAvailableFor(user.email) : false;
 
   const vehicle = user ? await getActiveVehicle(user.id) : null;
   const fuelType = formatFuelType(vehicle?.fuelType);
@@ -34,6 +38,7 @@ export default async function AuthenticatedLayout({
   return (
     <AppShell
       activeVehicle={activeVehicle}
+      showEtc={showEtc}
       user={
         user && { name: user.name, email: user.email, image: user.image }
       }
