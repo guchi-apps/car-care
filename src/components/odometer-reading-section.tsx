@@ -44,13 +44,18 @@ export function OdometerReadingSection({
     setDeletingId(readingId);
     setDeleteError(null);
 
-    const result = await deleteOdometerReadingAction(vehicleId, readingId);
+    try {
+      const result = await deleteOdometerReadingAction(vehicleId, readingId);
 
-    if (!result.ok) {
-      setDeleteError(result.error ?? "削除に失敗しました");
+      if (!result.ok) {
+        setDeleteError(result.error ?? "削除に失敗しました");
+      }
+    } catch {
+      // 通信が切れるなど、アクションの中で受けられない失敗。
+      setDeleteError("削除に失敗しました。通信状況を確認して、もう一度お試しください");
+    } finally {
+      setDeletingId(null);
     }
-
-    setDeletingId(null);
   }
 
   return (

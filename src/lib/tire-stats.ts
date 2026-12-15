@@ -112,7 +112,10 @@ function computeMountedEndOdometer(
   readings: TireOdometerReading[],
 ): number {
   const swapDay = jstDay(swap.date);
+  // どの記録も日付だけ（正午）で持つので、同じ日は配列の順になる。給油を先に置くのは、
+  // 同じ日の後の記録（より大きい値）に押されて給油時点の値を取りこぼさないため（#391）。
   const events: OdometerEvent[] = [
+    ...fuelLogs.map((fuel) => ({ kind: "fuel" as const, ...fuel })),
     ...logs
       .filter((log) => log.id !== swap.id)
       .map((log) => ({
@@ -121,7 +124,6 @@ function computeMountedEndOdometer(
         odometer: log.odometer,
       })),
     ...readings.map((reading) => ({ kind: "point" as const, ...reading })),
-    ...fuelLogs.map((fuel) => ({ kind: "fuel" as const, ...fuel })),
   ]
     .filter((event) => jstDay(event.date) >= swapDay)
     .sort((left, right) => left.date.getTime() - right.date.getTime());
