@@ -18,6 +18,21 @@ export async function isEtcAvailableFor(email: string | null | undefined): Promi
   return isEtcTokenAvailable();
 }
 
+/**
+ * 車両を削除すると一緒に消える ETC のデータ（削除の確認画面の案内用）。
+ * 共有トークンが取れない環境でも取り込み済みの明細は残るので、許可の判定ではなく実データで見る。
+ */
+export async function getVehicleEtcData(
+  vehicleId: string,
+): Promise<{ hasUsages: boolean; isImportTarget: boolean }> {
+  const [usageCount, settingCount] = await Promise.all([
+    prisma.etcUsage.count({ where: { vehicleId } }),
+    prisma.etcSetting.count({ where: { vehicleId } }),
+  ]);
+
+  return { hasUsages: usageCount > 0, isImportTarget: settingCount > 0 };
+}
+
 export type EtcSettingView = {
   vehicleId: string | null;
   lastImportedAt: Date | null;
