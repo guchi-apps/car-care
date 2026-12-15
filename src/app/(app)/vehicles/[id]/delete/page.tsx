@@ -3,6 +3,7 @@ import { AppIconBadge } from "@/components/app-icon";
 import { AppPage } from "@/components/app-page";
 import { VehicleDeleteForm } from "@/components/vehicle-delete-form";
 import { VehicleDetails } from "@/components/vehicle-details";
+import { getVehicleEtcData } from "@/lib/etc/sync";
 import { getVehicleForSession } from "@/lib/vehicle-page";
 
 type VehicleDeletePageProps = {
@@ -14,6 +15,7 @@ export default async function VehicleDeletePage({
 }: VehicleDeletePageProps) {
   const { id } = await params;
   const { vehicle } = await getVehicleForSession(id);
+  const etc = await getVehicleEtcData(vehicle.id);
 
   return (
     <main className="flex min-h-full flex-1 flex-col">
@@ -30,7 +32,10 @@ export default async function VehicleDeletePage({
             <div>
               <h2 className="app-section-title">この車両を削除しますか？</h2>
               <p className="mt-2 text-sm leading-relaxed app-text-subtle">
-                「{vehicle.name}」を削除すると、関連する給油記録・メンテナンス記録もすべて削除されます。
+                「{vehicle.name}」を削除すると、関連する給油記録・メンテナンス記録・タイヤ・走行距離の記録
+                {etc.hasUsages && "・ETC利用明細"}もすべて削除されます。
+                {etc.isImportTarget &&
+                  "ETC利用明細の取り込み先の設定も解除され、取り込みが止まります。"}
                 この操作は取り消せません。
               </p>
             </div>
