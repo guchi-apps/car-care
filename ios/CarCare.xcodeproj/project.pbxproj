@@ -259,6 +259,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Car Care";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSCameraUsageDescription = "給油のレシートを撮影して、記録へ読み込むためにカメラを使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "給油した場所の近くのガソリンスタンドを探すために、アプリを使っている間だけ位置情報を使います。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -296,6 +297,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Car Care";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSCameraUsageDescription = "給油のレシートを撮影して、記録へ読み込むためにカメラを使います。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "給油した場所の近くのガソリンスタンドを探すために、アプリを使っている間だけ位置情報を使います。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

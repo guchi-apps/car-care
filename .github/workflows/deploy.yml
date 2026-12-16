@@ -202,6 +202,7 @@ jobs:
       ALLOWED_GOOGLE_EMAILS: ${{ secrets.ALLOWED_GOOGLE_EMAILS }}
       ZAIM_ALLOWED_EMAILS: ${{ secrets.ZAIM_ALLOWED_EMAILS }}
       AIDE_DATA_USER_EMAIL: ${{ secrets.AIDE_DATA_USER_EMAIL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       SHARED_TOKEN_API_SECRET: ${{ secrets.SHARED_TOKEN_API_SECRET }}
       ISSUE_DECK_URL: ${{ vars.APP_BASE_URL }}
       AUTH_URL: ${{ vars.AUTH_URL }}
@@ -257,12 +258,13 @@ jobs:
           ALLOWED_GOOGLE_EMAILS: ${{ env.ALLOWED_GOOGLE_EMAILS }}
           ZAIM_ALLOWED_EMAILS: ${{ env.ZAIM_ALLOWED_EMAILS }}
           AIDE_DATA_USER_EMAIL: ${{ env.AIDE_DATA_USER_EMAIL }}
+          ANTHROPIC_API_KEY: ${{ env.ANTHROPIC_API_KEY }}
           SHARED_TOKEN_API_SECRET: ${{ env.SHARED_TOKEN_API_SECRET }}
           ISSUE_DECK_URL: ${{ env.ISSUE_DECK_URL }}
         run: |
           set -euo pipefail
           # gateは標準入力を1行1変数（KEY=VALUE）で受けるため、改行を含む値は送れない。
-          for name in DATABASE_URL DB_USER DB_PASSWORD DB_HOST DB_PORT DB_NAME NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ALLOWED_GOOGLE_EMAILS ZAIM_ALLOWED_EMAILS SHARED_TOKEN_API_SECRET ISSUE_DECK_URL AIDE_DATA_USER_EMAIL; do
+          for name in DATABASE_URL DB_USER DB_PASSWORD DB_HOST DB_PORT DB_NAME NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ALLOWED_GOOGLE_EMAILS ZAIM_ALLOWED_EMAILS SHARED_TOKEN_API_SECRET ISSUE_DECK_URL AIDE_DATA_USER_EMAIL ANTHROPIC_API_KEY; do
             case "${!name:-}" in
               *$'\n'*) echo "::error::${name} が改行を含むためgateへ送れません"; exit 1 ;;
             esac
@@ -289,6 +291,7 @@ jobs:
             printf '%s\n' "SHARED_TOKEN_API_SECRET=${SHARED_TOKEN_API_SECRET:-}"
             printf '%s\n' "ISSUE_DECK_URL=${ISSUE_DECK_URL:-}"
             printf '%s\n' "AIDE_DATA_USER_EMAIL=${AIDE_DATA_USER_EMAIL:-}"
+            printf '%s\n' "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}"
           } | ssh -p "${SSH_PORT}" "${USERNAME}@${HOST}" env
 
       - name: Deploy and restart

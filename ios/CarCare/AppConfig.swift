@@ -11,7 +11,9 @@ enum AppConfig {
     static let authCallbackScheme = "carcare"
     static let authCallbackURL = "carcare://auth-callback"
 
-    static let userAgentApplicationName = "CarCareIOS"
+    /// `CarCareCamera` は「カメラの用途説明が入ったビルド」の目印。Web版はこれがあるときだけ
+    /// 「レシートから入力」を出す（`src/components/fuel-receipt-input.tsx`。#412）
+    static let userAgentApplicationName = "CarCareIOS CarCareCamera"
 
     static func isAppURL(_ url: URL) -> Bool {
         url.scheme == baseURL.scheme && url.host() == baseURL.host() && url.port == baseURL.port
