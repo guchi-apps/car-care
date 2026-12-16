@@ -8,6 +8,7 @@ import { getCurrentUser } from "@/lib/auth-user";
 import {
   listFuelLogsForVehicle,
 } from "@/lib/fuel-logs";
+import { isFuelReceiptAvailable } from "@/lib/fuel-receipt/analyze";
 import { ensureGasStationBrandsForUser } from "@/lib/gas-station-brands";
 import {
   listKnownGasStationsForUser,
@@ -73,6 +74,7 @@ export default async function FuelNewPage() {
         ) : (
           <FuelForm
             vehicleId={activeVehicle.id}
+            receiptEnabled={isFuelReceiptAvailable()}
             fuelLogs={clientFuelLogs ?? []}
             previousOdometer={previousOdometer}
             knownGasStations={knownGasStations}
