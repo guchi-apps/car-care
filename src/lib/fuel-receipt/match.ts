@@ -57,9 +57,13 @@ export function resolveReceiptStation(
       const part = extractStoreNamePart(full, station.brand ?? "", brands);
       return comparable(full) === target || comparable(part) === target;
     });
-    // 同じ店舗名が系列違いで並んでいることがある。1件に決まらなければ選ばない
-    const sameBrand = matches.filter((station) => station.brand === matchedBrand);
-    const candidates = sameBrand.length > 0 || brandFound ? sameBrand : matches;
+    // 同じ店舗名が系列違いで並んでいることがある。1件に決まらなければ選ばない。
+    // 一覧に無い系列が読めたときは、同じ名前で登録された系列だけを候補にする
+    const candidates = brandFound
+      ? matches.filter((station) => station.brand === matchedBrand)
+      : brand
+        ? matches.filter((station) => comparable(station.brand ?? "") === comparable(brand))
+        : matches;
 
     if (candidates.length === 1) {
       return { kind: "registered", station: candidates[0] };
