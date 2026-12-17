@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { FuelReceiptInput } from "@/components/fuel-receipt-input";
 import { GasStationMapPicker } from "@/components/gas-station-map-picker";
 import { RegisteredGasStationPicker } from "@/components/registered-gas-station-picker";
 import {
@@ -26,6 +27,8 @@ import {
   formatFuelAmount,
   formatFuelEfficiency,
 } from "@/lib/fuel-display";
+import { resolveReceiptStation } from "@/lib/fuel-receipt/match";
+import type { FuelReceiptReading } from "@/lib/fuel-receipt/types";
 import { computeFuelEfficiencyForLog } from "@/lib/fuel-stats";
 import {
   calculateOdometerFromDistance,
@@ -36,10 +39,30 @@ import { formatDateForInput } from "@/lib/vehicle-display";
 
 const inputClassName = "app-input";
 const labelClassName = "app-label";
+const receiptInputClassName = "border-amber-500! bg-amber-50! dark:bg-amber-950/30!";
 const readOnlyInputClassName =
   "app-input cursor-default bg-slate-50 text-slate-700 dark:bg-slate-800/80 dark:text-slate-300";
 
+/** レシートから値を入れられる欄。入れた欄には印を付け、手で直したら外す。 */
+type ReceiptField =
+  | "date"
+  | "fuelAmount"
+  | "pricePerLiter"
+  | "totalCost"
+  | "brand"
+  | "storeName";
+
+function ReceiptMark() {
+  return (
+    <span className="float-right rounded-full bg-amber-100 px-2 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+      レシート
+    </span>
+  );
+}
+
 type FuelFormFieldsProps = {
+  /** 渡すと「レシートから入力」を出す（新規入力で、読み取りが設定済みのときだけ）。 */
+  receiptEnabled?: boolean;
   fuelLog?: FuelLogClientRecord;
   /** 同じ車両の保存済みの記録。前回の満タン以降を合算して燃費を出すのに使う。 */
   fuelLogs: FuelLogClientRecord[];
@@ -100,6 +123,7 @@ function PencilIcon() {
 }
 
 export function FuelFormFields({
+  receiptEnabled = false,
   fuelLog,
   fuelLogs,
   idPrefix = "fuel",
@@ -156,6 +180,9 @@ export function FuelFormFields({
   const [mapStationName, setMapStationName] = useState("");
   const [isFull, setIsFull] = useState(fuelLog?.isFull ?? true);
   const [showMapPicker, setShowMapPicker] = useState(false);
+  const [receiptFields, setReceiptFields] = useState<ReadonlySet<ReceiptField>>(
+    () => new Set(),
+  );
   const visiblePickerStations = pickerGasStations ?? knownGasStations;
 
   const effectiveBrand =
@@ -191,6 +218,87 @@ export function FuelFormFields({
       ? "最初の記録からの合計"
       : "今回の給油分";
 
+  function clearReceiptMarks(...fields: ReceiptField[]) {
+    setReceiptFields((current) => {
+      if (!fields.some((field) => current.has(field))) return current;
+      const next = new Set(current);
+      for (const field of fields) next.delete(field);
+      return next;
+    });
+  }
+
+  function inputClass(field: ReceiptField, base = inputClassName) {
+    return receiptFields.has(field) ? `${base} ${receiptInputClassName}` : base;
+  }
+
+  function handleReceiptRead(reading: FuelReceiptReading) {
+    const filled = new Set<ReceiptField>();
+
+    if (reading.date !== null) {
+      setDate(reading.date);
+      filled.add("date");
+    }
+
+    if (reading.fuelAmount !== null) {
+      setFuelAmount(String(reading.fuelAmount));
+      filled.add("fuelAmount");
+    }
+
+    if (reading.pricePerLiter !== null) {
+      setPricePerLiter(String(reading.pricePerLiter));
+      filled.add("pricePerLiter");
+    }
+
+    if (reading.totalCost !== null) {
+      setTotalCostEdited(true);
+      setManualTotalCost(String(reading.totalCost));
+      filled.add("totalCost");
+    }
+
+    const station = resolveReceiptStation(
+      reading,
+      gasStationBrands,
+      knownGasStations,
+    );
+
+    if (station?.kind === "registered") {
+      handleSelectRegisteredStation(station.station);
+      setShowMapPicker(false);
+      filled.add("brand");
+      filled.add("storeName");
+    } else if (station) {
+      // 選んでいたスタンドの OSM ID を残すと、保存時に別店舗の登録行を書き換える。
+      // 片方しか読めなかったときに、前の店舗のもう片方と組み合わせることもしない
+      const hadSelection = selectedStationKey !== null;
+      setSelectedStationId(null);
+      setSelectedStationKey(null);
+      setMapStationName("");
+      setShowMapPicker(false);
+
+      if (station.brand) {
+        setBrandSelect(station.brand.select);
+        setCustomBrand(station.brand.custom);
+        filled.add("brand");
+      } else if (hadSelection) {
+        setBrandSelect("");
+        setCustomBrand("");
+      }
+
+      if (station.storeName) {
+        setStoreName(station.storeName);
+        filled.add("storeName");
+      } else if (hadSelection) {
+        setStoreName("");
+      }
+    }
+
+    setReceiptFields(filled);
+
+    if (distanceKm === "") {
+      document.getElementById(`${idPrefix}-distance`)?.focus();
+    }
+  }
+
   function handleToggleOdometerEdit() {
     if (odometerEditing) {
       if (!odometerManuallySet || manualOdometer === autoOdometer) {
@@ -225,6 +333,7 @@ export function FuelFormFields({
     setBrandSelect(station.brandSelect);
     setCustomBrand(station.customBrand);
     setStoreName(station.storeName);
+    clearReceiptMarks("brand", "storeName");
   }
 
   function handleSelectRegisteredStation(station: KnownGasStation) {
@@ -235,10 +344,12 @@ export function FuelFormFields({
     setBrandSelect(selection.brandSelect);
     setCustomBrand(selection.customBrand);
     setStoreName(selection.storeName);
+    clearReceiptMarks("brand", "storeName");
   }
 
   function handleBrandSelectChange(value: string) {
     setBrandSelect(value);
+    clearReceiptMarks("brand");
 
     if (value !== OTHER_GAS_STATION_BRAND_NAME) {
       setCustomBrand("");
@@ -247,8 +358,11 @@ export function FuelFormFields({
 
   return (
     <div className="space-y-4">
+      {receiptEnabled && <FuelReceiptInput onRead={handleReceiptRead} />}
+
       <div className="min-w-0 w-full max-w-full sm:max-w-xs">
         <label htmlFor={`${idPrefix}-date`} className={labelClassName}>
+          {receiptFields.has("date") && <ReceiptMark />}
           給油日 <span className="text-red-500">*</span>
         </label>
         <input
@@ -257,8 +371,11 @@ export function FuelFormFields({
           type="date"
           required
           value={date}
-          onChange={(event) => setDate(event.target.value)}
-          className="app-input-date"
+          onChange={(event) => {
+            setDate(event.target.value);
+            clearReceiptMarks("date");
+          }}
+          className={inputClass("date", "app-input-date")}
         />
       </div>
 
@@ -333,6 +450,7 @@ export function FuelFormFields({
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor={`${idPrefix}-fuel-amount`} className={labelClassName}>
+            {receiptFields.has("fuelAmount") && <ReceiptMark />}
             給油量（L） <span className="text-red-500">*</span>
           </label>
           <input
@@ -345,14 +463,18 @@ export function FuelFormFields({
             max={999.99}
             step={0.01}
             value={fuelAmount}
-            onChange={(event) => setFuelAmount(event.target.value)}
+            onChange={(event) => {
+              setFuelAmount(event.target.value);
+              clearReceiptMarks("fuelAmount");
+            }}
             placeholder="例: 35.5"
-            className={inputClassName}
+            className={inputClass("fuelAmount")}
           />
         </div>
 
         <div>
           <label htmlFor={`${idPrefix}-price`} className={labelClassName}>
+            {receiptFields.has("pricePerLiter") && <ReceiptMark />}
             単価（円/L） <span className="text-red-500">*</span>
           </label>
           <input
@@ -365,14 +487,18 @@ export function FuelFormFields({
             max={999}
             step={1}
             value={pricePerLiter}
-            onChange={(event) => setPricePerLiter(event.target.value)}
+            onChange={(event) => {
+              setPricePerLiter(event.target.value);
+              clearReceiptMarks("pricePerLiter");
+            }}
             placeholder="例: 168"
-            className={inputClassName}
+            className={inputClass("pricePerLiter")}
           />
         </div>
 
         <div>
           <label htmlFor={`${idPrefix}-total-cost`} className={labelClassName}>
+            {receiptFields.has("totalCost") && <ReceiptMark />}
             合計金額（円） <span className="text-red-500">*</span>
           </label>
           <input
@@ -388,9 +514,10 @@ export function FuelFormFields({
             onChange={(event) => {
               setTotalCostEdited(true);
               setManualTotalCost(event.target.value);
+              clearReceiptMarks("totalCost");
             }}
             placeholder="自動計算"
-            className={inputClassName}
+            className={inputClass("totalCost")}
           />
         </div>
       </div>
@@ -488,6 +615,7 @@ export function FuelFormFields({
           <div className="space-y-4">
             <div>
               <label htmlFor={`${idPrefix}-brand`} className={labelClassName}>
+                {receiptFields.has("brand") && <ReceiptMark />}
                 ブランド <span className="text-red-500">*</span>
               </label>
               <select
@@ -496,7 +624,7 @@ export function FuelFormFields({
                 required
                 value={brandSelect}
                 onChange={(event) => handleBrandSelectChange(event.target.value)}
-                className={inputClassName}
+                className={inputClass("brand")}
               >
                 <option value="" disabled>
                   選択してください
@@ -531,6 +659,7 @@ export function FuelFormFields({
 
           <div>
             <label htmlFor={`${idPrefix}-store-name`} className={labelClassName}>
+              {receiptFields.has("storeName") && <ReceiptMark />}
               店舗名 <span className="text-red-500">*</span>
             </label>
             <input
@@ -540,13 +669,16 @@ export function FuelFormFields({
               required
               maxLength={MAX_GAS_STATION_STORE_NAME_LENGTH}
               value={storeName}
-              onChange={(event) => setStoreName(event.target.value)}
+              onChange={(event) => {
+                setStoreName(event.target.value);
+                clearReceiptMarks("storeName");
+              }}
               placeholder={
                 selectedStationId != null || mapStationName
                   ? "例: 寺町通店"
                   : "地図から選択するか直接入力"
               }
-              className={inputClassName}
+              className={inputClass("storeName")}
             />
           <p className="mt-1 text-xs text-slate-500">
             登録名: {registrationName || "（ブランドと店舗名を入力）"}

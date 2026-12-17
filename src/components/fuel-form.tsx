@@ -18,6 +18,7 @@ const initialState: FuelActionState = { ok: false };
 
 type FuelFormProps = {
   vehicleId: string;
+  receiptEnabled: boolean;
   fuelLogs: FuelLogClientRecord[];
   previousOdometer?: number | null;
   knownGasStations?: KnownGasStation[];
@@ -27,6 +28,7 @@ type FuelFormProps = {
 
 export function FuelForm({
   vehicleId,
+  receiptEnabled,
   fuelLogs,
   previousOdometer = null,
   knownGasStations = [],
@@ -78,6 +80,7 @@ export function FuelForm({
       <form action={formAction} className="mt-5 space-y-4">
         <FuelFormFields
           key={formKey}
+          receiptEnabled={receiptEnabled}
           fuelLogs={fuelLogs}
           previousOdometer={previousOdometer}
           knownGasStations={knownGasStations}
