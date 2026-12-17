@@ -52,7 +52,7 @@ const subscribeNothing = () => () => {};
 type Status =
   | { kind: "idle" }
   | { kind: "reading" }
-  | { kind: "done"; receiptTotal: number | null }
+  | { kind: "done"; receiptTotal: number | null; totalCost: number | null }
   | { kind: "error"; message: string; retryable: boolean };
 
 export function FuelReceiptInput({
@@ -67,6 +67,12 @@ export function FuelReceiptInput({
   const supported = useSyncExternalStore(subscribeNothing, canPickPhoto, () => false);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // 読み取りの数秒の間に手で直した欄を見落とさないよう、完了時点の onRead を呼ぶ
+  const onReadRef = useRef(onRead);
+  useEffect(() => {
+    onReadRef.current = onRead;
+  });
 
   if (!supported) {
     return null;
@@ -115,8 +121,12 @@ export function FuelReceiptInput({
         return;
       }
 
-      onRead(data.reading);
-      setStatus({ kind: "done", receiptTotal: data.reading.receiptTotal });
+      onReadRef.current(data.reading);
+      setStatus({
+        kind: "done",
+        receiptTotal: data.reading.receiptTotal,
+        totalCost: data.reading.totalCost,
+      });
     } catch {
       if (controller.signal.aborted) return;
       setStatus({
@@ -183,7 +193,9 @@ export function FuelReceiptInput({
             {status.receiptTotal !== null && (
               <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-200">
                 レシートの合計 {status.receiptTotal.toLocaleString("ja-JP")}
-                円には給油以外が含まれています。合計金額には燃料の分を入れました
+                {status.receiptTotal > (status.totalCost ?? 0)
+                  ? "円には給油以外が含まれています。合計金額には燃料の分を入れました"
+                  : "円は燃料の金額より少なくなっています（割引など）。合計金額には燃料の金額を入れたので、支払額と違う場合は直してください"}
               </p>
             )}
           </div>

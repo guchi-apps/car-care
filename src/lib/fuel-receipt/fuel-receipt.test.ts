@@ -136,3 +136,18 @@ test("店舗名しか読めなければブランドは null、両方読めなけ
   );
   assert.equal(resolveReceiptStation({ brand: null, storeName: null }, brands, [central]), null);
 });
+
+test("一覧に無い系列が読めたら、同じ店舗名の別系列は選ばない", () => {
+  const read = { brand: "架空石油", storeName: "サンプル中央店" };
+  assert.equal(resolveReceiptStation(read, brands, [central])?.kind, "manual");
+
+  const custom = {
+    osmId: "200",
+    registeredName: "架空石油 サンプル中央店",
+    brand: "架空石油",
+  };
+  assert.deepEqual(resolveReceiptStation(read, brands, [central, custom]), {
+    kind: "registered",
+    station: custom,
+  });
+});

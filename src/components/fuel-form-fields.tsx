@@ -232,27 +232,39 @@ export function FuelFormFields({
   }
 
   function handleReceiptRead(reading: FuelReceiptReading) {
+    // 読み直しで読めなかった欄に、前のレシートの値を残さない。手で直した欄は印が無いので残る
+    const staleBrand = receiptFields.has("brand");
+    const staleStoreName = receiptFields.has("storeName");
     const filled = new Set<ReceiptField>();
 
     if (reading.date !== null) {
       setDate(reading.date);
       filled.add("date");
+    } else if (receiptFields.has("date")) {
+      setDate(formatDateForInput(new Date()));
     }
 
     if (reading.fuelAmount !== null) {
       setFuelAmount(String(reading.fuelAmount));
       filled.add("fuelAmount");
+    } else if (receiptFields.has("fuelAmount")) {
+      setFuelAmount("");
     }
 
     if (reading.pricePerLiter !== null) {
       setPricePerLiter(String(reading.pricePerLiter));
       filled.add("pricePerLiter");
+    } else if (receiptFields.has("pricePerLiter")) {
+      setPricePerLiter("");
     }
 
     if (reading.totalCost !== null) {
       setTotalCostEdited(true);
       setManualTotalCost(String(reading.totalCost));
       filled.add("totalCost");
+    } else if (receiptFields.has("totalCost")) {
+      setTotalCostEdited(false);
+      setManualTotalCost("");
     }
 
     const station = resolveReceiptStation(
@@ -279,7 +291,7 @@ export function FuelFormFields({
         setBrandSelect(station.brand.select);
         setCustomBrand(station.brand.custom);
         filled.add("brand");
-      } else if (hadSelection) {
+      } else if (hadSelection || staleBrand) {
         setBrandSelect("");
         setCustomBrand("");
       }
@@ -287,7 +299,18 @@ export function FuelFormFields({
       if (station.storeName) {
         setStoreName(station.storeName);
         filled.add("storeName");
-      } else if (hadSelection) {
+      } else if (hadSelection || staleStoreName) {
+        setStoreName("");
+      }
+    } else if (staleBrand || staleStoreName) {
+      setSelectedStationId(null);
+      setSelectedStationKey(null);
+      setMapStationName("");
+      if (staleBrand) {
+        setBrandSelect("");
+        setCustomBrand("");
+      }
+      if (staleStoreName) {
         setStoreName("");
       }
     }
@@ -649,7 +672,10 @@ export function FuelFormFields({
                   required
                   maxLength={MAX_CUSTOM_GAS_STATION_BRAND_LENGTH}
                   value={customBrand}
-                  onChange={(event) => setCustomBrand(event.target.value)}
+                  onChange={(event) => {
+                    setCustomBrand(event.target.value);
+                    clearReceiptMarks("brand");
+                  }}
                   placeholder="例: ヒューテック"
                   className={inputClassName}
                 />
