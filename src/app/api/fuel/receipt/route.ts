@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { saveAiUsage } from "@/lib/ai-usage/log";
 import { getCurrentUser } from "@/lib/auth-user";
 import {
   analyzeFuelReceipt,
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
     const reading = await analyzeFuelReceipt(
       { base64: bytes.toString("base64"), mediaType: "image/jpeg" },
       apiKey,
+      (records) => saveAiUsage("fuel-receipt", records),
     );
     return NextResponse.json(
       { reading },

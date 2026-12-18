@@ -91,6 +91,7 @@
 | 給油入力フォーム | ✅ | `/fuel/new` 入力・登録後確認画面・一覧（日付・金額・給油量・単価・燃費・店舗名の表。行タップの詳細で編集・削除・家計簿送信、#316）・まとめて削除・登録済み店舗クイック選択・入力時の燃費自動計算表示。燃費は前回の満タン以降の走行距離と給油量を合算して満タン給油ごとに出し、サマリー・グラフ・履歴・入力・確認画面で共通（`src/lib/fuel-stats.ts`、#317） |
 | 登録店舗管理（設定画面） | ✅ | `registered-gas-station-settings.tsx`, `registered_gas_stations` テーブル |
 | 給油レシートから入力 | ✅ | `src/lib/fuel-receipt/`, `fuel-receipt-input.tsx`, `POST /api/fuel/receipt`。新規入力で写真を Claude API に読ませ、日付・給油量・単価・合計金額・ブランド・店舗名を入れる（保存は手動・画像は残さない）。`ANTHROPIC_API_KEY` が無い環境ではボタンを出さない。iOSアプリはカメラの用途説明が入ったビルド（UA に `CarCareCamera`）だけ（#412） |
+| AI使用量API | ✅ | `src/lib/ai-usage/`, `GET /api/ai-usage`。Claude API の呼び出しごとの使用量を `ai_usage_logs` に記録し、機能×モデルごとの直近24時間・7日間の集計を返す（認証は共有トークン `OPS_API_TOKEN`）。status-hub の「アプリ別のAI利用」用（#424） |
 | ダッシュボード（サマリー、燃費/単価グラフ） | ✅ | `fuel-dashboard.tsx`, `FuelSummary`, `scrollable-trend-line-chart.tsx`, `fuel-price-trend-chart.tsx`, `fuel-efficiency-trend-chart.tsx`。サマリーは直近の燃費（平均との差）・直近の単価（前回との差）・総走行距離・前回の給油（経過日数）の4項目。燃費グラフに全期間の平均線。月別走行距離グラフは廃止（#315） |
 | 周辺ガソリンスタンド検索（Geolocation） | ✅ | `gas-station-map-picker.tsx`, `/api/gas-stations`（半径3km検索・近い順10件表示・中心地点の手動店舗登録・地図折りたたみ） |
 | 登録済み店舗の現在地からの距離表示 | ✅ | `registered-gas-station-picker.tsx`, `/api/registered-gas-stations/nearby`（保存座標または OSM 座標から距離計算） |
@@ -243,6 +244,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 | 2026-12-15 | ETC の利用明細を AIDE から定期的に取り込み、設定画面で選んだ車両に保存するようにした。家計簿連携の許可アカウントで、共有トークン `AIDE_CARCARE_ETC_TOKEN` が取れる環境にだけ欄を出す（`etc_usages`・`etc_settings` テーブルを追加）（#388） |
 | 2026-12-15 | ETC の利用履歴は、Zaim に口座連携された ETC利用照会サービスの明細を AIDE の ETC 専用の読み取り口から取り込む方針に決め、`docs/etc-usage-plan.md` に残した。実装は guchi-apps/aide#1068・#388・#389 に分けた（#384） |
 | 2026-12-15 | 走行距離画面（`/odometer`）を新設し、スマホの下部メニューの一番左に「走行距離」を追加した。旧ホームの内容（走行距離カード・整備のお知らせ・記録を追加・今月の維持費）はこの画面へ移し、`/` は `/odometer` へ移動する。サイドバーの「ホーム」も「走行距離」に置き換え（#403） |
+| 2026-12-18 | status-hub の「アプリ別のAI利用」に出せるよう、レシート読み取りの AI 使用量を記録し、`GET /api/ai-usage` で返すようにした（`ai_usage_logs` テーブルを追加）。連携先への登録は status-hub 側で行う（#424） |
 | 2026-12-17 | レシート読み取りで、一覧に無い系列を読んだときに同名店舗の別系列を選ぶ不具合、読み直しで読めなかった欄に前のレシートの値が残る不具合、合計が燃料額より少ないのに「給油以外が含まれています」と案内する不具合を直した（#416） |
 | 2026-12-16 | 給油の新規入力に「レシートから入力」を追加した。写真から日付・給油量・単価・合計金額・スタンドを読み取ってフォームへ入れる。本番で使うには `ANTHROPIC_API_KEY` の登録と再デプロイ、iOSアプリは新しいビルドが要る（#412） |
 | 2026-12-15 | 給油・整備とは別にメーター値だけを記録できるようにし、ホームに今の走行距離・前回の給油から・前回の記録から・今月の走行を出すカードを追加した。記録は今の走行距離の推定（メンテナンスの残り距離・タイヤの走行距離・給油画面の総走行距離・秘書向けの推定値）に混ぜ、同じ日は大きい値を採る（`odometer_readings` テーブルを追加）（#376） |

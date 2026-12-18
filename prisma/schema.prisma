@@ -344,3 +344,22 @@ model EtcSetting {
 
   @@map("etc_settings")
 }
+
+/// AI（Claude API）の呼び出し1回ぶんの使用量（#424）。status-hub の「アプリ別のAI利用」が
+/// GET /api/ai-usage で集計を読む。回数とトークン数だけで、画像・読み取り結果・利用者は持たない。
+model AiUsageLog {
+  id               Int      @id @default(autoincrement())
+  /// 機能の識別子（src/lib/ai-usage/usage.ts の AiFeature）。
+  feature          String   @db.VarChar(64)
+  /// 実際に応答したモデルID。
+  model            String   @db.VarChar(128)
+  /// キャッシュに載らなかった入力トークン。
+  inputTokens      Int      @map("input_tokens")
+  outputTokens     Int      @map("output_tokens")
+  cacheReadTokens  Int      @map("cache_read_tokens")
+  cacheWriteTokens Int      @map("cache_write_tokens")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("ai_usage_logs")
+}
