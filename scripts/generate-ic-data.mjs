@@ -15,9 +15,10 @@ if (!n06Dir || !cachePath) {
   process.exit(1);
 }
 
-/** 名前の突き合わせで決まらないもの。キーは「N06の名前」または「N06の名前@緯度(小数1桁)」 */
+/** 名前の突き合わせで決まらないもの。キーは「N06の名前」または「N06の名前@緯度(小数1桁か2桁)」 */
 const OVERRIDES = {
   "堺@34.6": "堺(阪神高速)",
+  "堺（R26）": "堺(国道２６)",
   "相模湖東出口": "相模湖東",
   "瀬田東JCT/IC": "瀬田東(名神高速道路)",
   "三郷料金所SIC": "三郷スマート",
@@ -25,6 +26,8 @@ const OVERRIDES = {
   "高津@34.7": null,
   "野田@32.1": null,
   "丸の内@35.7": null,
+  // 小郡道路の小郡。約5km北の中国道の小郡ICと同名で、距離の条件では見分けられない
+  "小郡@34.08": null,
 };
 
 async function fetchDriveplazaList() {
@@ -126,8 +129,8 @@ const isSapa = (name) => /(SA|PA)$/.test(normalize(name));
 const isSmart = (name) => normalize(name).endsWith("スマート");
 
 function match(p) {
-  const at = `${p.n}@${p.la.toFixed(1)}`;
-  const override = at in OVERRIDES ? OVERRIDES[at] : OVERRIDES[p.n];
+  const key = [2, 1].map((digits) => `${p.n}@${p.la.toFixed(digits)}`).find((k) => k in OVERRIDES);
+  const override = OVERRIDES[key ?? p.n];
   if (override === null) return undefined;
   if (override) return (byBase.get(baseName(override)) ?? []).find((c) => c.Name === override);
 
