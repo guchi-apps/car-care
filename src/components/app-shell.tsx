@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useState } from "react";
 
 import { AppBottomNav } from "@/components/app-bottom-nav";
@@ -12,6 +13,9 @@ import {
 type SidebarContextValue = {
   openSidebar: () => void;
 };
+
+/** 共通の枠（サイドバー・車情報ボタン・下部メニュー）を出さないページ。 */
+const FULL_SCREEN_PATH = "/etc/map";
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
@@ -35,6 +39,9 @@ export function AppShell({
   showEtc?: boolean;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // 高速道路の地図は全画面で開く（#450）。重ねて隠すのではなく描画しないので、
+  // 地図の上のパネルと浮いたボタンが重ならず、見えないボタンへフォーカスも移らない
+  const fullScreen = usePathname() === FULL_SCREEN_PATH;
 
   const openSidebar = useCallback(() => {
     setSidebarOpen(true);
@@ -47,10 +54,12 @@ export function AppShell({
   return (
     <SidebarContext.Provider value={{ openSidebar }}>
       <div className="flex min-h-full">
-        <AppSidebar open={sidebarOpen} onClose={closeSidebar} user={user} showEtc={showEtc} />
+        {!fullScreen && (
+          <AppSidebar open={sidebarOpen} onClose={closeSidebar} user={user} showEtc={showEtc} />
+        )}
         <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-        <VehicleInfoButton vehicle={activeVehicle} />
-        <AppBottomNav showEtc={showEtc} />
+        {!fullScreen && <VehicleInfoButton vehicle={activeVehicle} />}
+        {!fullScreen && <AppBottomNav showEtc={showEtc} />}
       </div>
     </SidebarContext.Provider>
   );
