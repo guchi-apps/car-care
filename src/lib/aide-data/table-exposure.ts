@@ -31,6 +31,7 @@ export const TABLE_EXPOSURE: Record<string, TableExposure> = {
   KakeiboSetting: { hidden: "家計簿連携の設定。生活情報ではない" },
   EtcUsage: { hidden: "ETC の利用区間と日付。行動範囲が分かる" },
   EtcSetting: { hidden: "ETC 明細の取り込み設定。生活情報ではない" },
+  AiUsageLog: { hidden: "AI の使用量の記録。生活情報ではない（GET /api/ai-usage で返す）" },
 };
 
 /** 宣言とテーブル・目録の食い違いを列挙する。空配列なら一致している。 */

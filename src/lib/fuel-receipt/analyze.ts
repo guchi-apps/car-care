@@ -2,9 +2,14 @@
  * 給油レシートの画像を Claude API に読ませる（#412）。サーバー専用。
  *
  * SDK は入れず `fetch` で 1 回呼ぶ。画像も読み取り結果も保存せず、ログにも出さない
- * （レシートには店の場所やカード番号の一部が写る）。
+ * （レシートには店の場所やカード番号の一部が写る）。残すのはトークン数だけ（#424）。
  */
 
+import {
+  extractUsageRecords,
+  type AiUsageRecord,
+  type AnthropicResponseUsage,
+} from "@/lib/ai-usage/usage";
 import {
   MAX_CUSTOM_GAS_STATION_BRAND_LENGTH,
   MAX_GAS_STATION_STORE_NAME_LENGTH,
@@ -168,6 +173,7 @@ export function parseResponse(response: MessagesResponse): FuelReceiptReading {
 export async function analyzeFuelReceipt(
   image: { base64: string; mediaType: string },
   apiKey: string,
+  recordUsage: (records: AiUsageRecord[]) => Promise<void>,
 ): Promise<FuelReceiptReading> {
   let response: Response;
   try {
@@ -218,10 +224,15 @@ export async function analyzeFuelReceipt(
     throw new FuelReceiptError("failed", `status ${response.status}`);
   }
 
-  const body = (await response.json().catch(() => null)) as MessagesResponse | null;
+  const body = (await response.json().catch(() => null)) as
+    | (MessagesResponse & AnthropicResponseUsage)
+    | null;
   if (!body) {
     throw new FuelReceiptError("failed", "invalid response body");
   }
+
+  // 読み取れなかった応答もトークンは使っているので、解析より先に記録する
+  await recordUsage(extractUsageRecords(body, MODEL));
 
   return parseResponse(body);
 }
