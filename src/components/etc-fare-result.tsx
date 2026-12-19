@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { FareResult, FareRoute } from "@/lib/etc/fare-result";
 import { congestionMinutes, roadLabel, routeRoads } from "@/lib/etc/route-summary";
 import { formatCurrency } from "@/lib/fuel-display";
@@ -12,12 +14,13 @@ const WARN_TAG =
 const OK_TAG =
   "rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200";
 
-function CongestionTag({ route }: { route: FareRoute }) {
+function CongestionTag({ route, short = false }: { route: FareRoute; short?: boolean }) {
   const extra = congestionMinutes(route);
   const congested = route.points.some((point) => point.section?.normalMinutes != null);
-  if (extra > 0) return <span className={WARN_TAG}>渋滞の予測 +{extra}分</span>;
-  if (congested) return <span className={WARN_TAG}>渋滞の予測あり</span>;
-  return <span className={OK_TAG}>渋滞の予測なし</span>;
+  const prefix = short ? "渋滞" : "渋滞の予測";
+  if (extra > 0) return <span className={WARN_TAG}>{prefix} +{extra}分</span>;
+  if (congested) return <span className={WARN_TAG}>{prefix}あり</span>;
+  return <span className={OK_TAG}>{prefix}なし</span>;
 }
 
 function RouteDetail({ route }: { route: FareRoute }) {
@@ -76,69 +79,85 @@ function RouteDetail({ route }: { route: FareRoute }) {
   );
 }
 
-export function EtcFareResultCard({
+/** 料金の検索結果（#450）。ルートを横に並べて選び、選んだルートの内訳を下に出す。 */
+export function EtcFareResults({
   result,
   url,
   selected,
   onSelect,
+  children,
 }: {
   result: FareResult;
   url: string;
   selected: number;
   onSelect: (index: number) => void;
+  /** 内訳の後ろに置くもの（この区間の実績など）。 */
+  children?: ReactNode;
 }) {
+  const route = result.ok ? result.routes[selected] : null;
+  const roads = route ? routeRoads(route.points) : [];
+
   return (
-    <section className="app-card space-y-2" aria-labelledby="etc-fare-title">
-      <h2 id="etc-fare-title" className="app-section-title">
-        料金の検索結果
-      </h2>
+    <div className="space-y-3 pb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <h2 className="app-section-title">検索結果</h2>
+        {result.ok && result.title && <p className="text-xs app-text-muted">{result.title}</p>}
+      </div>
       {result.ok ? (
         <>
-          {result.title && <p className="text-xs app-text-muted">{result.title}</p>}
-          <ol className="space-y-2">
-            {result.routes.map((route, index) => {
-              const mappable = route.points.length > 1;
-              const active = mappable && index === selected;
-              const roads = routeRoads(route.points);
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: `repeat(${Math.min(result.routes.length, 3)}, minmax(0, 1fr))` }}
+            role="group"
+            aria-label="ルート"
+          >
+            {result.routes.map((item, index) => {
+              const active = index === selected;
               return (
-                <li
+                <button
                   key={index}
-                  className={`rounded-lg border p-3 ${active ? "border-accent ring-1 ring-accent" : "border-border"}`}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelect(index)}
+                  className={`min-w-0 rounded-xl border p-2 text-left ${active ? "border-accent bg-surface-muted ring-1 ring-accent" : "border-border"}`}
                 >
-                  <button
-                    type="button"
-                    className="block w-full text-left"
-                    aria-pressed={active}
-                    disabled={!mappable}
-                    onClick={() => onSelect(index)}
-                  >
-                    <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                      ルート{index + 1}・{route.time}・{route.distance}
-                      <CongestionTag route={route} />
+                  <span className="flex items-center gap-1.5 text-xs text-muted">
+                    <span
+                      className={`inline-grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white ${active ? "bg-blue-700" : "bg-slate-500"}`}
+                    >
+                      {index + 1}
                     </span>
-                    {roads.length > 0 && (
-                      <span className="mt-1 block text-sm font-bold">{roads.join(" → ")}</span>
-                    )}
-                    <span className="block">
-                      <span className="text-2xl font-bold">{price(route.etc)}</span>
-                      <span className="ml-2 text-xs text-muted">ETC料金</span>
-                    </span>
-                    <span className="block text-sm app-text-muted">
-                      通常 {price(route.normal)}・ETC2.0 {price(route.etc2)}
-                    </span>
-                    {mappable && (
-                      <span className="block text-right text-xs text-accent-text">
-                        {active ? "地図に表示中" : "地図に表示 ▸"}
-                      </span>
-                    )}
-                  </button>
-                  {active && <RouteDetail route={route} />}
-                </li>
+                    <span className="truncate">{item.time}</span>
+                  </span>
+                  <span className="mt-0.5 block text-lg leading-tight font-bold">
+                    {price(item.etc)}
+                  </span>
+                  <span className="mt-1 block">
+                    <CongestionTag route={item} short />
+                  </span>
+                </button>
               );
             })}
-          </ol>
+          </div>
+
+          {route && (
+            <div>
+              {roads.length > 0 && <p className="text-sm font-bold">{roads.join(" → ")}</p>}
+              <p className="text-xs app-text-muted">
+                {route.time}・{route.distance}・ETC料金 {price(route.etc)}（通常{" "}
+                {price(route.normal)}・ETC2.0 {price(route.etc2)}）
+              </p>
+              {route.points.length > 1 ? (
+                <RouteDetail route={route} />
+              ) : (
+                <p className="mt-2 text-xs app-text-subtle">このルートは経由地点を読み取れませんでした。</p>
+              )}
+            </div>
+          )}
+          {children}
           <p className="text-xs app-text-subtle">
             時間は出発日時の渋滞予測を含みます。地図の経路は目安で、点線は道路の形が分からない区間です。
+            料金はドラぷら（NEXCO東日本）の検索結果です。深夜・休日などの割引の条件はドラぷらで確認できます。
           </p>
         </>
       ) : (
@@ -152,6 +171,6 @@ export function EtcFareResultCard({
       >
         ドラぷらで詳しく見る ↗
       </a>
-    </section>
+    </div>
   );
 }
