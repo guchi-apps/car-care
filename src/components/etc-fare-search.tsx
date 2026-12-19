@@ -25,6 +25,8 @@ type Slot = "from" | "to";
 const MIN_MARKER_ZOOM = 9;
 const LABEL_ZOOM = 11;
 const HISTORY_LIMIT = 5;
+/** 高速道路の線と IC の丸の縁の色。 */
+const HIGHWAY_COLOR = "#1d4ed8";
 
 const SLOT_STYLE: Record<Slot, { label: string; color: string }> = {
   from: { label: "出発IC", color: "#059669" },
@@ -50,6 +52,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const [map, setMap] = useState<LeafletMap | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const [highways, setHighways] = useState<[number, number][][] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,6 +72,23 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
     };
   }, []);
 
+  // 路線の線は飾りなので、読めなくても何も出さず、背景も薄くしない（地図はそのまま使える）
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/data/highways.json")
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json() as Promise<[number, number][][]>;
+      })
+      .then((lines) => {
+        if (!cancelled) setHighways(lines);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     let disposed = false;
     let instance: LeafletMap | null = null;
@@ -83,7 +103,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
       );
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ／ IC: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>（国土交通省）を加工',
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ／ 高速道路・IC: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>（国土交通省）を加工',
         maxZoom: 19,
       }).addTo(instance);
       setMap(instance);
@@ -119,6 +139,36 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
     [activeSlot],
   );
 
+  // 高速道路の線。IC の丸より下の専用の層に描き、押せないようにする
+  useEffect(() => {
+    const L = leafletRef.current;
+    if (!map || !L || !highways) return;
+
+    const pane = map.getPane("highways") ?? map.createPane("highways");
+    pane.style.zIndex = "350";
+    pane.style.pointerEvents = "none";
+    const renderer = L.canvas({ pane: "highways" });
+    const options = { renderer, interactive: false, opacity: 1 };
+    const casing = L.polyline(highways, { ...options, color: "#ffffff" });
+    const line = L.polyline(highways, { ...options, color: HIGHWAY_COLOR });
+    const layer = L.layerGroup([casing, line]);
+
+    const restyle = () => {
+      const wide = map.getZoom() >= MIN_MARKER_ZOOM;
+      casing.setStyle({ weight: wide ? 7 : 4 });
+      line.setStyle({ weight: wide ? 3.5 : 2 });
+    };
+    restyle();
+    layer.addTo(map);
+    map.on("zoomend", restyle);
+
+    return () => {
+      map.off("zoomend", restyle);
+      layer.remove();
+      renderer.remove();
+    };
+  }, [map, highways]);
+
   // 表示範囲の IC だけを描き直す
   useEffect(() => {
     const L = leafletRef.current;
@@ -136,10 +186,12 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         const slot = ic === from ? "from" : ic === to ? "to" : null;
         if (!slot && (zoom < MIN_MARKER_ZOOM || !bounds.contains([ic.la, ic.lo]))) continue;
 
+        // 引いた縮尺では丸が高速道路の線を隠すので小さくする
+        const small = zoom < LABEL_ZOOM;
         const marker = L.circleMarker([ic.la, ic.lo], {
-          radius: slot ? 11 : 7,
-          color: slot ? "#ffffff" : "#2f855a",
-          weight: 3,
+          radius: slot ? 11 : small ? 5 : 7,
+          color: slot ? "#ffffff" : HIGHWAY_COLOR,
+          weight: !slot && small ? 2 : 3,
           fillColor: slot ? SLOT_STYLE[slot].color : "#ffffff",
           fillOpacity: 1,
         }).on("click", () => select(ic));
@@ -209,7 +261,9 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         </div>
 
         {/* isolate で Leaflet の z-index をこの枠に閉じ込め、下部メニューより手前に出ないようにする */}
-        <div className="relative isolate z-0 h-80 overflow-hidden rounded-xl border border-border sm:h-96 lg:h-[36rem]">
+        <div
+          className={`relative isolate z-0 h-80 overflow-hidden rounded-xl border border-border sm:h-96 lg:h-[36rem] ${highways ? "[&_.leaflet-tile-pane]:opacity-45 [&_.leaflet-tile-pane]:grayscale" : ""}`}
+        >
           <div ref={containerRef} className="h-full w-full" aria-label="ICを選ぶ地図" />
         </div>
         {loadFailed ? (
