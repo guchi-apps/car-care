@@ -26,7 +26,7 @@ export function EtcUsageView({ summary }: { summary: EtcUsageSummary }) {
           </h2>
           <p className="mt-1 text-sm app-text-muted">直近{ETC_MONTHS_SHOWN}か月</p>
         </div>
-        <ul className="flex h-36 items-end gap-1.5" aria-label="月ごとの利用額">
+        <ul className="flex h-36 items-end gap-1 sm:gap-1.5" aria-label="月ごとの利用額">
           {summary.monthly.map((m) => (
             <li
               key={m.monthKey}
@@ -41,7 +41,7 @@ export function EtcUsageView({ summary }: { summary: EtcUsageSummary }) {
                 className="w-full rounded-t bg-accent"
                 style={{ height: `${Math.max((m.amount / maxAmount) * 85, m.amount > 0 ? 3 : 1)}%` }}
               />
-              <span aria-hidden className="mt-1 text-[10px] text-muted">
+              <span aria-hidden className="mt-1 whitespace-nowrap text-[10px] text-muted">
                 {Number(m.monthKey.split("-")[1])}月
               </span>
             </li>
