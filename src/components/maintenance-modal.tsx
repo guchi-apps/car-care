@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef } from "react";
 
-const MaintenanceModalCloseContext = createContext<(() => void) | null>(null);
+const MaintenanceModalCloseContext = createContext<() => void>(() => {});
 
-/** モーダルの中にいるときだけ、閉じる関数を返す（全画面ページでは null）。 */
+/** 中の入力フォームからモーダルを閉じる関数を返す。 */
 export function useMaintenanceModalClose() {
   return useContext(MaintenanceModalCloseContext);
 }

@@ -3,7 +3,6 @@ import { AppPage } from "@/components/app-page";
 import { HomeMaintenanceAlerts } from "@/components/home-maintenance-alerts";
 import { HomeMonthlyCosts } from "@/components/home-monthly-costs";
 import { HomeOdometerCard } from "@/components/home-odometer-card";
-import { HomeQuickActions } from "@/components/home-quick-actions";
 import { HomeWelcomeCard } from "@/components/home-welcome-card";
 import { getCurrentUser } from "@/lib/auth-user";
 import { isEtcAvailableFor } from "@/lib/etc/sync";
@@ -119,8 +118,6 @@ export default async function OdometerPage() {
             summary={odometerSummary}
           />
         )}
-
-        <HomeQuickActions />
 
         <HomeMonthlyCosts {...monthlyCosts} showEtc={etcUsages.length > 0} />
       </AppPage>
