@@ -50,16 +50,20 @@ export function searchInterchanges(
     .map((entry) => entry.ic);
 }
 
-/** `departAt` は `datetime-local` の値（`YYYY-MM-DDTHH:mm`）。 */
+/**
+ * `from`・`to` はドラぷらでの名前（`Interchange.d`）。画面の名前（`n`）を代わりに渡すと、
+ * ドラぷら側の同名の別の IC として料金が出るので、対応の無い IC では検索しない（#443）。
+ * `departAt` は `datetime-local` の値（`YYYY-MM-DDTHH:mm`）。
+ */
 export function buildDriveplazaUrl(input: {
-  from: Pick<Interchange, "n" | "d">;
-  to: Pick<Interchange, "n" | "d">;
+  from: string;
+  to: string;
   departAt: string;
   carType: EtcCarType;
 }): string {
   const params = new URLSearchParams({
-    startPlaceKana: input.from.d ?? input.from.n,
-    arrivePlaceKana: input.to.d ?? input.to.n,
+    startPlaceKana: input.from,
+    arrivePlaceKana: input.to,
     kind: "1",
     priority: "1",
     carType: input.carType,

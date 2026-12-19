@@ -227,20 +227,20 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   );
 
   const history = from && to ? findSectionUsages(usages, from, to) : [];
-  const ready = from && to && from !== to;
   const unnamed = [from, to].filter((ic): ic is Interchange => Boolean(ic && !ic.d));
 
-  const fareUrl = ready ? buildDriveplazaUrl({ from, to, departAt, carType }) : null;
+  // ドラぷらでの名前が両方そろわなければ検索もリンクも出さない
+  const names = from?.d && to?.d && from !== to ? { from: from.d, to: to.d } : null;
+  const fareUrl = names ? buildDriveplazaUrl({ ...names, departAt, carType }) : null;
   const result = fare && fare.url === fareUrl ? fare.result : null;
 
   const search = () => {
-    if (!ready || !fareUrl) return;
+    if (!names || !fareUrl) return;
     startSearch(async () => {
       let next: FareResult;
       try {
         next = await searchEtcFare({
-          from: from.d ?? from.n,
-          to: to.d ?? to.n,
+          ...names,
           departAt,
           carType,
         });
@@ -377,7 +377,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
           <button
             type="button"
             className="app-btn-primary w-full"
-            disabled={!ready || searching}
+            disabled={!names || searching}
             onClick={search}
           >
             {searching ? "調べています..." : "料金を調べる"}
@@ -388,7 +388,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
           {unnamed.length > 0 && (
             <p className="text-xs text-amber-800 dark:text-amber-200">
               {unnamed.map((ic) => ic.n).join("・")}
-              はドラぷらの名前と対応が取れていないため、料金が出ないことがあります。
+              はドラぷらの名前と対応が取れていないため、料金を調べられません。別のICを選んでください。
             </p>
           )}
         </section>
