@@ -15,7 +15,7 @@ import {
 } from "@/lib/registered-gas-stations";
 import { getActiveVehicle } from "@/lib/vehicles";
 
-// /fuel から /fuel/new へ移ったときだけ、全画面ページの代わりに一覧の上へ重ねる（#333）。
+// /fuel から /fuel/new へ移ったときだけ、一覧の上へ重ねる（#333）。
 export default async function FuelNewModalPage() {
   const user = await getCurrentUser();
   const userId = user?.id;

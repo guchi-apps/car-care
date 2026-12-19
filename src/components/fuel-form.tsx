@@ -61,7 +61,7 @@ export function FuelForm({
       <FuelLogConfirmPanel
         summary={state.registered}
         kakeibo={state.kakeibo}
-        onClose={closeModal ?? undefined}
+        onClose={closeModal}
         onRecordAnother={() => {
           setDismissedConfirmationToken(state.resetToken ?? null);
           setFormKey(String(Date.now()));
@@ -71,9 +71,8 @@ export function FuelForm({
   }
 
   return (
-    <section className={closeModal ? undefined : "app-card"}>
-      {!closeModal && <h2 className="app-section-title">給油情報を入力</h2>}
-      <p className={closeModal ? "text-sm text-slate-500" : "mt-1 text-sm text-slate-500"}>
+    <section>
+      <p className="text-sm text-slate-500">
         前回給油からの距離を入力するとオドメーターが、満タン給油時は前回の満タンからの距離と給油量で燃費が自動計算されます。
       </p>
 

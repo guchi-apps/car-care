@@ -13,7 +13,7 @@ import { getMountedTireId } from "@/lib/tire-stats";
 import { listTiresForVehicle } from "@/lib/tires";
 import { getActiveVehicle } from "@/lib/vehicles";
 
-// /maintenance から /maintenance/new へ移ったときだけ、全画面ページの代わりに一覧の上へ重ねる（#350）。
+// /maintenance から /maintenance/new へ移ったときだけ、一覧の上へ重ねる（#350）。
 export default async function MaintenanceNewModalPage() {
   const user = await getCurrentUser();
   const userId = user?.id;
