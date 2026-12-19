@@ -14,7 +14,7 @@ import type { Map as LeafletMap } from "leaflet";
 
 import "leaflet/dist/leaflet.css";
 
-import { searchEtcFare } from "@/app/(app)/etc/actions";
+import { getEtcTraffic, searchEtcFare } from "@/app/(app)/etc/actions";
 import { EtcBottomSheet, type SheetSnap } from "@/components/etc-bottom-sheet";
 import { CONGESTION_COLOR, EtcFareResults } from "@/components/etc-fare-result";
 import {
@@ -27,6 +27,12 @@ import {
 } from "@/lib/etc/fare";
 import type { FareResult } from "@/lib/etc/fare-result";
 import { buildRoadGraph, traceRoad, type LatLon } from "@/lib/etc/route-path";
+import {
+  trafficTierFor,
+  type TrafficKind,
+  type TrafficResult,
+  type TrafficTier,
+} from "@/lib/etc/traffic";
 import { formatCurrency } from "@/lib/fuel-display";
 import { OSAKA_STATION_FALLBACK } from "@/lib/geolocation";
 
@@ -45,6 +51,15 @@ const HIGHWAY_COLOR = "#1d4ed8";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 /** 左のパネルの幅（px）。地図のルートをパネルの右側に収めるのに使う。 */
 const SIDE_PANEL_PX = 400;
+
+/** 今の交通情報の線の色と凡例の名前。上り・下りは線を左右にずらして分ける。 */
+const TRAFFIC_STYLE: Record<TrafficKind, { label: string; color: string }> = {
+  jam: { label: "渋滞", color: "#dc2626" },
+  closed: { label: "通行止", color: "#111827" },
+  restricted: { label: "規制", color: "#d97706" },
+};
+/** 地図を開いている間、今の交通情報を取り直す間隔。サーバー側のキャッシュと同じ長さ。 */
+const TRAFFIC_REFRESH_MS = 5 * 60_000;
 
 const SLOT_STYLE: Record<Slot, { label: string; color: string }> = {
   from: { label: "出発IC", color: "#059669" },
@@ -110,6 +125,9 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const [zoomedOut, setZoomedOut] = useState(false);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const [highways, setHighways] = useState<LatLon[][] | null>(null);
+  const [trafficTier, setTrafficTier] = useState<TrafficTier>(() => trafficTierFor(10));
+  const [traffic, setTraffic] = useState<{ tier: TrafficTier; result: TrafficResult } | null>(null);
+  const [trafficTick, setTrafficTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -227,6 +245,33 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
       renderer.remove();
     };
   }, [map, highways]);
+
+  // 縮尺に合うドラとらの段を追う（段ごとに上り・下りのずらし幅と線の細かさが違う）
+  useEffect(() => {
+    if (!map) return;
+    const update = () => setTrafficTier(trafficTierFor(map.getZoom()));
+    update();
+    map.on("zoomend", update);
+    return () => {
+      map.off("zoomend", update);
+    };
+  }, [map]);
+
+  // 開いている間は5分ごとに取り直す。画面が隠れている間は取らず、戻ったときに取り直す
+  useEffect(() => {
+    let last = Date.now();
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < TRAFFIC_REFRESH_MS) return;
+      last = Date.now();
+      setTrafficTick((tick) => tick + 1);
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
 
   // 表示範囲の IC だけを描き直す
   useEffect(() => {
@@ -366,6 +411,84 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
       renderer.remove();
     };
   }, [map, route, roadGraph, fitPadding]);
+
+  // 料金を検索していない間だけ、今の渋滞・通行止・規制を出す（検索結果ではルートの線を見せる）
+  const showTraffic = !result;
+
+  useEffect(() => {
+    if (!showTraffic) return;
+    let cancelled = false;
+    const tier = trafficTier;
+    getEtcTraffic(tier)
+      .catch((): TrafficResult => ({ ok: false }))
+      .then((next) => {
+        if (!cancelled) setTraffic({ tier, result: next });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showTraffic, trafficTier, trafficTick]);
+
+  const trafficLines = showTraffic && traffic?.result.ok ? traffic.result.lines : null;
+
+  // 今の交通情報の線。高速道路の線の上、ルートと IC の丸の下に描く。
+  // 線はドラとらが上り・下りで左右にずらしてあるので、そのまま描けば向きごとに分かれる
+  useEffect(() => {
+    const L = leafletRef.current;
+    if (!map || !L || !trafficLines) return;
+
+    const pane = map.getPane("traffic") ?? map.createPane("traffic");
+    pane.style.zIndex = "355";
+    pane.style.pointerEvents = "none";
+    const renderer = L.canvas({ pane: "traffic" });
+    const lines = trafficLines.map((line) =>
+      L.polyline(line.path, {
+        renderer,
+        interactive: false,
+        opacity: 1,
+        color: TRAFFIC_STYLE[line.kind].color,
+        lineCap: "butt",
+      }),
+    );
+    const layer = L.layerGroup(lines);
+
+    const restyle = () => {
+      const weight = map.getZoom() >= MIN_MARKER_ZOOM ? 4 : 3;
+      for (const line of lines) line.setStyle({ weight });
+    };
+    restyle();
+    layer.addTo(map);
+    map.on("zoomend", restyle);
+
+    return () => {
+      map.off("zoomend", restyle);
+      layer.remove();
+      renderer.remove();
+    };
+  }, [map, trafficLines]);
+
+  const trafficNote =
+    showTraffic && traffic ? (
+      traffic.result.ok ? (
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          {(Object.keys(TRAFFIC_STYLE) as TrafficKind[]).map((kind) => (
+            <span key={kind} className="flex items-center gap-1">
+              <span
+                aria-hidden
+                className="inline-block h-1 w-3.5 rounded-full"
+                style={{ background: TRAFFIC_STYLE[kind].color }}
+              />
+              {TRAFFIC_STYLE[kind].label}
+            </span>
+          ))}
+          <span className="text-muted">
+            ドラとら {traffic.result.updatedAt.slice(11)}時点・上下線で左右に分けて表示
+          </span>
+        </p>
+      ) : (
+        <p className="text-muted">今の渋滞・通行止の情報を取得できませんでした。</p>
+      )
+    ) : null;
 
   const search = () => {
     if (!names || !fareUrl) return;
@@ -625,6 +748,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
           <section className={`${panelClass} shrink-0`} aria-label="料金を調べる条件">
             {queryPanel}
             {hint && !result && <p className="mt-2 text-xs app-text-subtle">{hint}</p>}
+            {trafficNote && <div className="mt-2 text-xs">{trafficNote}</div>}
           </section>
           {results && (
             <section
@@ -654,10 +778,19 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
               </p>
             </EtcBottomSheet>
           ) : (
-            hint && (
-              <p className="absolute bottom-[max(3rem,calc(env(safe-area-inset-bottom)+2rem))] left-2.5 z-[1100] rounded-full border border-border bg-surface/95 px-3 py-1 text-xs shadow">
-                {hint}
-              </p>
+            (hint || trafficNote) && (
+              <div className="absolute right-2.5 bottom-[max(3rem,calc(env(safe-area-inset-bottom)+2rem))] left-2.5 z-[1100] flex pointer-events-none flex-col items-start gap-1.5 text-xs">
+                {trafficNote && (
+                  <div className="rounded-xl border border-border bg-surface/95 px-3 py-1 shadow">
+                    {trafficNote}
+                  </div>
+                )}
+                {hint && (
+                  <p className="rounded-full border border-border bg-surface/95 px-3 py-1 shadow">
+                    {hint}
+                  </p>
+                )}
+              </div>
             )
           )}
         </>
