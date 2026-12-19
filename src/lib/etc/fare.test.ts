@@ -48,15 +48,15 @@ test("スマートICとSAの表記は同じ IC として扱う", () => {
 test("ドラぷらの URL は突き合わせた名前と日時・車種を渡す", () => {
   const url = new URL(
     buildDriveplazaUrl({
-      from: ic("佐野SASIC", "佐野ＳＡ"),
-      to: ic("名無し"),
+      from: "佐野ＳＡ",
+      to: "郡山(東北道)",
       departAt: "2027-01-05T02:30",
       carType: "0",
     }),
   );
 
   assert.equal(url.searchParams.get("startPlaceKana"), "佐野ＳＡ");
-  assert.equal(url.searchParams.get("arrivePlaceKana"), "名無し");
+  assert.equal(url.searchParams.get("arrivePlaceKana"), "郡山(東北道)");
   assert.equal(url.searchParams.get("searchMonth"), "1");
   assert.equal(url.searchParams.get("searchDay"), "5");
   assert.equal(url.searchParams.get("searchHour"), "2");

@@ -37,7 +37,7 @@ export async function searchEtcFare(input: {
   }
 
   // 送り先はドラぷらに固定し、入力はクエリの値にしか使わない
-  const url = buildDriveplazaUrl({ from: { n: from }, to: { n: to }, departAt, carType });
+  const url = buildDriveplazaUrl({ from, to, departAt, carType });
 
   try {
     const response = await fetch(url, {
