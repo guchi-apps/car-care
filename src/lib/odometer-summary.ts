@@ -36,6 +36,27 @@ export type OdometerSummary = {
 
 type Point = { date: Date; odometer: number };
 
+/** 直近の給油。同じ日に複数あれば、総走行距離が大きい方。 */
+export function findLastFuel<T extends { date: Date; odometer: number | null }>(
+  fuelLogs: T[],
+): T | undefined {
+  return [...fuelLogs].sort(
+    (left, right) =>
+      right.date.getTime() - left.date.getTime() ||
+      (left.odometer != null && right.odometer != null
+        ? right.odometer - left.odometer
+        : 0),
+  )[0];
+}
+
+/** 前回の給油時の総走行距離に、そこからの距離を足した値（#458）。記録は整数km。 */
+export function odometerFromLastFuel(
+  lastFuelOdometer: number,
+  distanceKm: number,
+): number {
+  return Math.round(lastFuelOdometer + distanceKm);
+}
+
 function nonNegative(km: number): number | null {
   return km >= 0 ? km : null;
 }
@@ -72,9 +93,7 @@ export function computeOdometerSummary(
   const currentDate = explicitPoints[0]?.date ?? null;
   const daysSinceCurrent = currentDate ? daysBetweenJst(currentDate, now) : null;
 
-  const lastFuel = [...fuelLogs].sort(
-    (left, right) => right.date.getTime() - left.date.getTime(),
-  )[0];
+  const lastFuel = findLastFuel(fuelLogs);
 
   const sinceLastFuel: OdometerDelta | null = lastFuel
     ? {
