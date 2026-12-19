@@ -14,7 +14,7 @@ import type { Map as LeafletMap } from "leaflet";
 
 import "leaflet/dist/leaflet.css";
 
-import { getEtcTraffic, searchEtcFare } from "@/app/(app)/etc/actions";
+import { searchEtcFare } from "@/app/(app)/etc/actions";
 import { EtcBottomSheet, type SheetSnap } from "@/components/etc-bottom-sheet";
 import { CONGESTION_COLOR, EtcFareResults } from "@/components/etc-fare-result";
 import {
@@ -76,6 +76,27 @@ async function fetchList<T>(url: string): Promise<T[]> {
   }
 }
 
+/** 読めない・認証切れなどは、すべて「取得できなかった」にする。 */
+async function fetchTraffic(tier: TrafficTier): Promise<TrafficResult> {
+  try {
+    const response = await fetch(`/api/etc/traffic?tier=${tier}`);
+    return response.ok ? ((await response.json()) as TrafficResult) : { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
+const subscribeNothing = () => () => {};
+
+/** サーバーの描画とハイドレーション中は false。 */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
+
 function localDateTime(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -97,7 +118,7 @@ function useIsDesktop(): boolean {
 
 /**
  * 高速道路の全画面の地図と料金の検索（#430・#450）。上部の欄で IC を選んで検索し、
- * 結果はスマホでは下から出るハーフモーダル、PC・iPad では左のパネルに出す。
+ * 結果は幅 1024px 以上（PC・横向きの iPad など）では左のパネル、それより狭い画面では下から出るハーフモーダルに出す。
  */
 export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const isDesktop = useIsDesktop();
@@ -110,6 +131,8 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const [typingSlot, setTypingSlot] = useState<Slot | null>(null);
   const [query, setQuery] = useState("");
   const [departAt, setDepartAt] = useState(() => localDateTime(new Date()));
+  // 初期値はブラウザの時刻。サーバーの時刻で描くと食い違うので、ハイドレーションが済むまで空欄にする
+  const hydrated = useHydrated();
   const [carType, setCarType] = useState<EtcCarType>("0");
   // 検索した条件の URL を持ち、条件を変えたら古い結果を出さない
   const [fare, setFare] = useState<{ url: string; result: FareResult } | null>(null);
@@ -419,11 +442,9 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
     if (!showTraffic) return;
     let cancelled = false;
     const tier = trafficTier;
-    getEtcTraffic(tier)
-      .catch((): TrafficResult => ({ ok: false }))
-      .then((next) => {
-        if (!cancelled) setTraffic({ tier, result: next });
-      });
+    void fetchTraffic(tier).then((next) => {
+      if (!cancelled) setTraffic({ tier, result: next });
+    });
     return () => {
       cancelled = true;
     };
@@ -649,7 +670,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
             type="datetime-local"
             aria-label="出発日時"
             className="bg-transparent outline-none [color-scheme:light_dark]"
-            value={departAt}
+            value={hydrated ? departAt : ""}
             onChange={(event) => setDepartAt(event.target.value)}
           />
         </label>
