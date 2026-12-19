@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Map as LeafletMap } from "leaflet";
 
 import "leaflet/dist/leaflet.css";
 
+import { searchEtcFare } from "@/app/(app)/etc/actions";
 import {
   buildDriveplazaUrl,
   ETC_CAR_TYPES,
@@ -13,6 +14,7 @@ import {
   type EtcCarType,
   type Interchange,
 } from "@/lib/etc/fare";
+import type { FareResult } from "@/lib/etc/fare-result";
 import { formatCurrency } from "@/lib/fuel-display";
 import { OSAKA_STATION_FALLBACK } from "@/lib/geolocation";
 
@@ -46,7 +48,10 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const [activeSlot, setActiveSlot] = useState<Slot>("from");
   const [query, setQuery] = useState("");
   const [departAt, setDepartAt] = useState(() => localDateTime(new Date()));
-  const [carType, setCarType] = useState<EtcCarType>("1");
+  const [carType, setCarType] = useState<EtcCarType>("0");
+  // 検索した条件の URL を持ち、条件を変えたら古い結果を出さない
+  const [fare, setFare] = useState<{ url: string; result: FareResult } | null>(null);
+  const [searching, startSearch] = useTransition();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<LeafletMap | null>(null);
@@ -225,6 +230,27 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const ready = from && to && from !== to;
   const unnamed = [from, to].filter((ic): ic is Interchange => Boolean(ic && !ic.d));
 
+  const fareUrl = ready ? buildDriveplazaUrl({ from, to, departAt, carType }) : null;
+  const result = fare && fare.url === fareUrl ? fare.result : null;
+
+  const search = () => {
+    if (!ready || !fareUrl) return;
+    startSearch(async () => {
+      let next: FareResult;
+      try {
+        next = await searchEtcFare({
+          from: from.d ?? from.n,
+          to: to.d ?? to.n,
+          departAt,
+          carType,
+        });
+      } catch {
+        next = { ok: false, message: "検索できませんでした。通信状態を確認してください。" };
+      }
+      setFare({ url: fareUrl, result: next });
+    });
+  };
+
   const pickFromSearch = (ic: Interchange) => {
     select(ic);
     map?.setView([ic.la, ic.lo], Math.max(map.getZoom(), LABEL_ZOOM));
@@ -348,28 +374,28 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
             </select>
           </label>
 
-          {ready ? (
-            <a
-              className="app-btn-primary block w-full text-center"
-              href={buildDriveplazaUrl({ from, to, departAt, carType })}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              ドラぷらで料金を見る ↗
-            </a>
-          ) : (
-            <button type="button" className="app-btn-primary w-full" disabled>
-              ドラぷらで料金を見る ↗
-            </button>
-          )}
-          <p className="text-xs app-text-subtle">深夜・休日などの割引はドラぷら側で確認できます。</p>
+          <button
+            type="button"
+            className="app-btn-primary w-full"
+            disabled={!ready || searching}
+            onClick={search}
+          >
+            {searching ? "調べています..." : "料金を調べる"}
+          </button>
+          <p className="text-xs app-text-subtle">
+            料金はドラぷら（NEXCO東日本）の検索結果です。深夜・休日などの割引の条件はドラぷらで確認できます。
+          </p>
           {unnamed.length > 0 && (
             <p className="text-xs text-amber-800 dark:text-amber-200">
               {unnamed.map((ic) => ic.n).join("・")}
-              はドラぷらの名前と対応が取れていません。開いた画面で選び直してください。
+              はドラぷらの名前と対応が取れていないため、料金が出ないことがあります。
             </p>
           )}
         </section>
+
+        <div aria-live="polite">
+          {result && fareUrl && <FareResultCard result={result} url={fareUrl} />}
+        </div>
 
         {from && to && (
           <section className="app-card" aria-labelledby="etc-history-title">
@@ -401,5 +427,48 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         )}
       </div>
     </div>
+  );
+}
+
+const price = (value: number | null) => (value === null ? "－" : formatCurrency(value));
+
+function FareResultCard({ result, url }: { result: FareResult; url: string }) {
+  return (
+    <section className="app-card space-y-2" aria-labelledby="etc-fare-title">
+      <h2 id="etc-fare-title" className="app-section-title">
+        料金の検索結果
+      </h2>
+      {result.ok ? (
+        <>
+          {result.title && <p className="text-xs app-text-muted">{result.title}</p>}
+          <ol className="divide-y divide-border">
+            {result.routes.map((route, index) => (
+              <li key={index} className="py-2">
+                <p className="text-xs text-muted">
+                  ルート{index + 1}・{route.time}・{route.distance}
+                </p>
+                <p>
+                  <span className="text-2xl font-bold">{price(route.etc)}</span>
+                  <span className="ml-2 text-xs text-muted">ETC料金</span>
+                </p>
+                <p className="text-sm app-text-muted">
+                  通常 {price(route.normal)}・ETC2.0 {price(route.etc2)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p className="app-alert-error whitespace-pre-line">{result.message}</p>
+      )}
+      <a
+        className="block text-sm text-accent-text"
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        ドラぷらで詳しく見る ↗
+      </a>
+    </section>
   );
 }
