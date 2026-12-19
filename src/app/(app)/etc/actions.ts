@@ -4,7 +4,6 @@ import { getCurrentUser } from "@/lib/auth-user";
 import { buildDriveplazaUrl, ETC_CAR_TYPES, type EtcCarType } from "@/lib/etc/fare";
 import { parseFareResult, type FareResult } from "@/lib/etc/fare-result";
 import { isEtcAvailableFor } from "@/lib/etc/sync";
-import { getTrafficLines, TRAFFIC_TIERS, type TrafficResult, type TrafficTier } from "@/lib/etc/traffic";
 
 const FETCH_TIMEOUT_MS = 15_000;
 const NAME_MAX_LENGTH = 60;
@@ -53,15 +52,4 @@ export async function searchEtcFare(input: {
       message: "ドラぷらに接続できませんでした。時間をおいて試してください。",
     };
   }
-}
-
-/**
- * 高速道路の今の渋滞・通行止・規制の線（#451）。ドラとらから全国分を取り、5分キャッシュする。
- * 読めないときは `ok: false` で、画面は線を出さないだけにする。
- */
-export async function getEtcTraffic(tier: TrafficTier): Promise<TrafficResult> {
-  const user = await getCurrentUser();
-  if (!user || !(await isEtcAvailableFor(user.email))) return { ok: false };
-  if (!TRAFFIC_TIERS.includes(tier)) return { ok: false };
-  return getTrafficLines(tier);
 }
