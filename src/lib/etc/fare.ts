@@ -1,6 +1,6 @@
 /**
- * IC 間の高速料金の調べ方（#430）。料金はアプリで計算せず、ドラぷら（NEXCO東日本）の
- * 料金検索を IC・日時・車種を入れた状態で開く。あわせて自分の過去の支払額を出す。
+ * IC 間の高速料金の調べ方（#430・#437）。料金はアプリで計算せず、ドラぷら（NEXCO東日本）の
+ * 料金検索の結果を読み取って出す。あわせて自分の過去の支払額を出す。
  *
  * ブラウザで使うので、サーバー専用のモジュールは読み込まない。
  */
@@ -19,8 +19,8 @@ export type Interchange = {
 export type EtcCarType = "0" | "1" | "2";
 
 export const ETC_CAR_TYPES: { value: EtcCarType; label: string }[] = [
-  { value: "1", label: "普通車" },
   { value: "0", label: "軽自動車等" },
+  { value: "1", label: "普通車" },
   { value: "2", label: "中型車" },
 ];
 
@@ -52,8 +52,8 @@ export function searchInterchanges(
 
 /** `departAt` は `datetime-local` の値（`YYYY-MM-DDTHH:mm`）。 */
 export function buildDriveplazaUrl(input: {
-  from: Interchange;
-  to: Interchange;
+  from: Pick<Interchange, "n" | "d">;
+  to: Pick<Interchange, "n" | "d">;
   departAt: string;
   carType: EtcCarType;
 }): string {
