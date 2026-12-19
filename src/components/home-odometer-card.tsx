@@ -82,7 +82,7 @@ export function HomeOdometerCard({
   const [state, formAction, pending] = useActionState(boundAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const [mode, setMode] = useState<InputMode>("meter");
+  const [mode, setMode] = useState<InputMode>("distance");
   const [distance, setDistance] = useState("");
   const [seenResetToken, setSeenResetToken] = useState(state.resetToken);
 
