@@ -73,6 +73,8 @@ IC 間料金の公開 API は見つからず、Google Routes API は規約上 Op
 - **IC の一覧は `public/data/interchanges.json`。** `scripts/generate-ic-data.mjs` で作り直す。
   位置と名前は[国土数値情報 N06](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2025.html)
   （2025年末時点・CC BY 4.0。地図に出典を表示）。新しい IC は作り直すまで出ない
+- **地図の高速道路の線は `public/data/highways.json`（#438）。** `scripts/generate-highway-data.mjs` で
+  N06 の供用中の区間を約10mの精度に間引いて作る。IC の一覧を作り直すときは一緒に作り直す
 - **ドラぷらへ渡す名前は独自表記**（「佐野ＳＡ」「郡山(東北道)」など）で規則からは作れないため、
   生成時にドラぷらの IC 候補と突き合わせる。当たらない IC は名前（`d`）を持たず、画面で選び直しを案内する。
   無料区間の道路はもともと候補に無いものが多い
