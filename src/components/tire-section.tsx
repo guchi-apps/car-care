@@ -198,69 +198,68 @@ function TireCard({ tire, onEdit }: { tire: TireUsage; onEdit: () => void }) {
   const isOver = tire.remainingKm != null && tire.remainingKm < 0;
 
   return (
-    <li
-      className={`rounded-xl border border-slate-200 p-4 dark:border-slate-700 ${
-        tire.isRetired ? "opacity-60" : ""
-      }`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 font-medium break-words text-slate-900 dark:text-slate-100">
-          {tire.name}
-          {tire.isMounted && (
-            <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
-              装着中
-            </span>
-          )}
-          {tire.isRetired && (
-            <span className="ml-2 text-xs font-normal text-slate-500">使用終了</span>
-          )}
-        </p>
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-label={`${tire.name}を編集`}
-          onClick={onEdit}
-          className="shrink-0 cursor-pointer text-sm font-medium text-violet-700 hover:underline dark:text-violet-300"
-        >
-          編集
-        </button>
-      </div>
-      <p className="mt-1 text-2xl font-bold tabular-nums">
-        {tire.totalKm.toLocaleString("ja-JP")}
-        <span className="ml-1 text-sm font-normal text-slate-500">km 走行</span>
-      </p>
-      {tire.lifeKm != null && tire.remainingKm != null && (
-        <>
-          <div
-            className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
-            aria-hidden
+    // 半透明は中身だけにかける。マス自体にかけると下地の区切り線の色が透ける。
+    <li className="min-w-0 flex-[1_1_100%] bg-surface p-4 sm:flex-[1_1_calc(50%-1px)]">
+      <div className={tire.isRetired ? "opacity-60" : ""}>
+        <div className="flex items-start justify-between gap-2">
+          <p className="min-w-0 font-medium break-words text-slate-900 dark:text-slate-100">
+            {tire.name}
+            {tire.isMounted && (
+              <span className="ml-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                装着中
+              </span>
+            )}
+            {tire.isRetired && (
+              <span className="ml-2 text-xs font-normal text-slate-500">使用終了</span>
+            )}
+          </p>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${tire.name}を編集`}
+            onClick={onEdit}
+            className="shrink-0 cursor-pointer text-sm font-medium text-violet-700 hover:underline dark:text-violet-300"
           >
-            <div
-              className={`h-full ${isOver ? "bg-red-500" : "bg-violet-500"}`}
-              style={{ width: `${Math.min(100, (tire.totalKm / tire.lifeKm) * 100)}%` }}
-            />
-          </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <span
-              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                isOver
-                  ? "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-200"
-                  : "bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
-              }`}
-            >
-              {isOver
-                ? `目安を ${km(-tire.remainingKm)} 超過`
-                : `目安まで あと ${km(tire.remainingKm)}`}
-            </span>
-            <span className="text-xs text-slate-500">目安 {km(tire.lifeKm)}</span>
-          </div>
-        </>
-      )}
-      {tire.initialKm > 0 && (
-        <p className="mt-2 text-xs text-slate-500">
-          うち登録前の走行 {km(tire.initialKm)}
+            編集
+          </button>
+        </div>
+        <p className="mt-1 text-2xl font-bold tabular-nums">
+          {tire.totalKm.toLocaleString("ja-JP")}
+          <span className="ml-1 text-sm font-normal text-slate-500">km 走行</span>
         </p>
-      )}
+        {tire.lifeKm != null && tire.remainingKm != null && (
+          <>
+            <div
+              className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+              aria-hidden
+            >
+              <div
+                className={`h-full ${isOver ? "bg-red-500" : "bg-violet-500"}`}
+                style={{ width: `${Math.min(100, (tire.totalKm / tire.lifeKm) * 100)}%` }}
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  isOver
+                    ? "bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-200"
+                    : "bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+                }`}
+              >
+                {isOver
+                  ? `目安を ${km(-tire.remainingKm)} 超過`
+                  : `目安まで あと ${km(tire.remainingKm)}`}
+              </span>
+              <span className="text-xs text-slate-500">目安 {km(tire.lifeKm)}</span>
+            </div>
+          </>
+        )}
+        {tire.initialKm > 0 && (
+          <p className="mt-2 text-xs text-slate-500">
+            うち登録前の走行 {km(tire.initialKm)}
+          </p>
+        )}
+      </div>
     </li>
   );
 }
@@ -277,14 +276,14 @@ export function TireSection({
   const editingTire = tires.find((tire) => tire.id === editingId) ?? null;
 
   return (
-    <section className="app-card space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="app-section-title">タイヤ</h2>
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={() => setEditingId(null)}
-          className="app-btn-secondary"
+          className="app-btn-secondary text-sm"
         >
           タイヤを追加
         </button>
@@ -297,15 +296,17 @@ export function TireSection({
             : "いま装着しているタイヤを「装着したタイヤ」で選んだメンテナンス記録（費用0円でも可）を登録すると、そこから走行距離を数えます。"}
       </p>
       {tires.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {tires.map((tire) => (
-            <TireCard
-              key={tire.id}
-              tire={tire}
-              onEdit={() => setEditingId(tire.id)}
-            />
-          ))}
-        </ul>
+        <div className="app-card overflow-hidden p-0">
+          <ul className="flex flex-wrap gap-px bg-border">
+            {tires.map((tire) => (
+              <TireCard
+                key={tire.id}
+                tire={tire}
+                onEdit={() => setEditingId(tire.id)}
+              />
+            ))}
+          </ul>
+        </div>
       )}
       {editingId !== undefined && (
         <TireDialog

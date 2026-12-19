@@ -125,18 +125,25 @@ export default async function MaintenancePage() {
             <TireSection vehicleId={activeVehicle.id} tires={tireUsages} />
 
             {chartData && (
-              <section className="app-card space-y-4">
-                <div>
-                  <h2 className="app-section-title">走行距離の推移</h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    日付（横軸）と総走行距離（縦軸）の面グラフ。色付きの点はメンテナンス実施地点です。
-                  </p>
+              <section className="app-card p-5">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  走行距離の推移
+                </h2>
+                <div className="mt-4">
+                  <MaintenanceOdometerChart
+                    timeline={chartData.timeline}
+                    markers={chartData.markers}
+                  />
                 </div>
-                <MaintenanceOdometerChart
-                  timeline={chartData.timeline}
-                  markers={chartData.markers}
-                />
               </section>
+            )}
+
+            {clientMaintenanceLogs.length > 0 && (
+              <MaintenanceList
+                maintenanceLogs={clientMaintenanceLogs}
+                categories={categories}
+                tires={tires}
+              />
             )}
 
             <p className="text-sm text-slate-500">
@@ -146,14 +153,6 @@ export default async function MaintenancePage() {
               </Link>
               から行えます。
             </p>
-
-            {clientMaintenanceLogs.length > 0 && (
-              <MaintenanceList
-                maintenanceLogs={clientMaintenanceLogs}
-                categories={categories}
-                tires={tires}
-              />
-            )}
           </>
         )}
       </AppPage>
