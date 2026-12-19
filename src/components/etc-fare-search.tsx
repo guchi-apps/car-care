@@ -6,6 +6,7 @@ import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 import { searchEtcFare } from "@/app/(app)/etc/actions";
+import { CONGESTION_COLOR, EtcFareResultCard } from "@/components/etc-fare-result";
 import {
   buildDriveplazaUrl,
   ETC_CAR_TYPES,
@@ -15,6 +16,7 @@ import {
   type Interchange,
 } from "@/lib/etc/fare";
 import type { FareResult } from "@/lib/etc/fare-result";
+import { buildRoadGraph, traceRoad, type LatLon } from "@/lib/etc/route-path";
 import { formatCurrency } from "@/lib/fuel-display";
 import { OSAKA_STATION_FALLBACK } from "@/lib/geolocation";
 
@@ -35,6 +37,16 @@ const SLOT_STYLE: Record<Slot, { label: string; color: string }> = {
   to: { label: "到着IC", color: "#dc2626" },
 };
 
+/** 読めなかったら空にする。OpenStreetMap から作った追加分は、無くても地図は使える。 */
+async function fetchList<T>(url: string): Promise<T[]> {
+  try {
+    const response = await fetch(url);
+    return response.ok ? ((await response.json()) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 function localDateTime(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -51,23 +63,26 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const [carType, setCarType] = useState<EtcCarType>("0");
   // 検索した条件の URL を持ち、条件を変えたら古い結果を出さない
   const [fare, setFare] = useState<{ url: string; result: FareResult } | null>(null);
+  // 地図に出すルート（結果の何番目か）
+  const [routeIndex, setRouteIndex] = useState(0);
+  const mapFrameRef = useRef<HTMLDivElement>(null);
   const [searching, startSearch] = useTransition();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<LeafletMap | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
-  const [highways, setHighways] = useState<[number, number][][] | null>(null);
+  const [highways, setHighways] = useState<LatLon[][] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/data/interchanges.json")
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-        return response.json() as Promise<Interchange[]>;
-      })
-      .then((list) => {
-        if (!cancelled) setInterchanges(list);
+    const base = fetch("/data/interchanges.json").then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json() as Promise<Interchange[]>;
+    });
+    Promise.all([base, fetchList<Interchange>("/data/osm-interchanges.json")])
+      .then(([list, extra]) => {
+        if (!cancelled) setInterchanges([...list, ...extra]);
       })
       .catch(() => {
         if (!cancelled) setLoadFailed(true);
@@ -80,15 +95,12 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   // 路線の線は飾りなので、読めなくても何も出さず、背景も薄くしない（地図はそのまま使える）
   useEffect(() => {
     let cancelled = false;
-    fetch("/data/highways.json")
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-        return response.json() as Promise<[number, number][][]>;
-      })
-      .then((lines) => {
-        if (!cancelled) setHighways(lines);
-      })
-      .catch(() => {});
+    Promise.all([
+      fetchList<LatLon[]>("/data/highways.json"),
+      fetchList<LatLon[]>("/data/osm-roads.json"),
+    ]).then(([lines, extra]) => {
+      if (!cancelled && lines.length > 0) setHighways([...lines, ...extra]);
+    });
     return () => {
       cancelled = true;
     };
@@ -108,7 +120,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
       );
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ／ 高速道路・IC: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>（国土交通省）を加工',
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ／ 高速道路・IC: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報</a>（国土交通省）を加工、一部は OpenStreetMap（ODbL）',
         maxZoom: 19,
       }).addTo(instance);
       setMap(instance);
@@ -234,6 +246,79 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
   const fareUrl = names ? buildDriveplazaUrl({ ...names, departAt, carType }) : null;
   const result = fare && fare.url === fareUrl ? fare.result : null;
 
+  const routes = result?.ok ? result.routes : [];
+  const route = routes[routeIndex]?.points.length > 1 ? routes[routeIndex] : null;
+  const routeShown = Boolean(route);
+
+  const roadGraph = useMemo(
+    () => (highways && routeShown ? buildRoadGraph(highways) : null),
+    [highways, routeShown],
+  );
+
+  // 選んだルートを、高速道路の線と IC の丸の間の層に描く
+  useEffect(() => {
+    const L = leafletRef.current;
+    if (!map || !L || !route) return;
+
+    const pane = map.getPane("route") ?? map.createPane("route");
+    pane.style.zIndex = "360";
+    pane.style.pointerEvents = "none";
+    const renderer = L.canvas({ pane: "route" });
+    const options = { renderer, interactive: false, opacity: 1 };
+    const layer = L.layerGroup().addTo(map);
+    const lines = route.points.slice(0, -1).map((point, index) => {
+      const next = route.points[index + 1];
+      const from: LatLon = [point.lat, point.lon];
+      const to: LatLon = [next.lat, next.lon];
+      const traced =
+        roadGraph && point.section ? traceRoad(roadGraph, from, to, point.section.km) : null;
+      return {
+        path: traced ?? [from, to],
+        dashed: !traced,
+        congested: point.section?.normalMinutes != null,
+      };
+    });
+
+    for (const { path } of lines) {
+      L.polyline(path, { ...options, color: "#ffffff", weight: 11 }).addTo(layer);
+    }
+    for (const { path, dashed, congested } of lines) {
+      L.polyline(path, {
+        ...options,
+        color: congested ? CONGESTION_COLOR : HIGHWAY_COLOR,
+        weight: 6,
+        dashArray: dashed ? "6 10" : undefined,
+      }).addTo(layer);
+    }
+    // 経由する JCT。出発と到着は IC の丸が示す
+    for (const point of route.points.slice(1, -1)) {
+      const label = document.createElement("span");
+      label.textContent = point.name.normalize("NFKC");
+      L.circleMarker([point.lat, point.lon], {
+        ...options,
+        radius: 5,
+        color: HIGHWAY_COLOR,
+        weight: 2,
+        fillColor: "#ffffff",
+        fillOpacity: 1,
+      })
+        .bindTooltip(label, { permanent: true, direction: "top" })
+        .addTo(layer);
+    }
+    map.fitBounds(L.latLngBounds(lines.flatMap((line) => line.path)), { padding: [40, 40] });
+
+    return () => {
+      layer.remove();
+      renderer.remove();
+    };
+  }, [map, route, roadGraph]);
+
+  const showRoute = (index: number) => {
+    setRouteIndex(index);
+    // スマホでは地図が画面の外にあるので戻す
+    mapFrameRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
   const search = () => {
     if (!names || !fareUrl) return;
     startSearch(async () => {
@@ -248,6 +333,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         next = { ok: false, message: "検索できませんでした。通信状態を確認してください。" };
       }
       setFare({ url: fareUrl, result: next });
+      setRouteIndex(0);
     });
   };
 
@@ -288,9 +374,31 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
 
         {/* isolate で Leaflet の z-index をこの枠に閉じ込め、下部メニューより手前に出ないようにする */}
         <div
-          className={`relative isolate z-0 h-80 overflow-hidden rounded-xl border border-border sm:h-96 lg:h-[36rem] ${highways ? "[&_.leaflet-tile-pane]:opacity-45 [&_.leaflet-tile-pane]:grayscale" : ""}`}
+          ref={mapFrameRef}
+          className={`relative isolate z-0 h-80 scroll-mt-20 overflow-hidden rounded-xl border border-border sm:h-96 lg:h-[36rem] ${highways ? "[&_.leaflet-tile-pane]:opacity-45 [&_.leaflet-tile-pane]:grayscale" : ""}`}
         >
           <div ref={containerRef} className="h-full w-full" aria-label="ICを選ぶ地図" />
+          {route && (
+            // Leaflet の層より手前に置く。左は拡大・縮小ボタンを避ける
+            <div
+              className="absolute top-2 right-2 left-14 z-[1000] flex flex-wrap gap-2"
+              role="group"
+              aria-label="地図に出すルート"
+            >
+              {routes.map((item, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  aria-pressed={index === routeIndex}
+                  disabled={item.points.length < 2}
+                  onClick={() => setRouteIndex(index)}
+                  className={`rounded-full border px-3 py-1.5 text-sm shadow ${index === routeIndex ? "border-accent bg-accent font-bold text-white" : "border-border bg-surface"}`}
+                >
+                  ルート{index + 1}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {loadFailed ? (
           <p className="app-alert-error">ICの一覧を読み込めませんでした。開き直してください。</p>
@@ -394,7 +502,14 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         </section>
 
         <div aria-live="polite">
-          {result && fareUrl && <FareResultCard result={result} url={fareUrl} />}
+          {result && fareUrl && (
+            <EtcFareResultCard
+              result={result}
+              url={fareUrl}
+              selected={routeIndex}
+              onSelect={showRoute}
+            />
+          )}
         </div>
 
         {from && to && (
@@ -427,48 +542,5 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         )}
       </div>
     </div>
-  );
-}
-
-const price = (value: number | null) => (value === null ? "－" : formatCurrency(value));
-
-function FareResultCard({ result, url }: { result: FareResult; url: string }) {
-  return (
-    <section className="app-card space-y-2" aria-labelledby="etc-fare-title">
-      <h2 id="etc-fare-title" className="app-section-title">
-        料金の検索結果
-      </h2>
-      {result.ok ? (
-        <>
-          {result.title && <p className="text-xs app-text-muted">{result.title}</p>}
-          <ol className="divide-y divide-border">
-            {result.routes.map((route, index) => (
-              <li key={index} className="py-2">
-                <p className="text-xs text-muted">
-                  ルート{index + 1}・{route.time}・{route.distance}
-                </p>
-                <p>
-                  <span className="text-2xl font-bold">{price(route.etc)}</span>
-                  <span className="ml-2 text-xs text-muted">ETC料金</span>
-                </p>
-                <p className="text-sm app-text-muted">
-                  通常 {price(route.normal)}・ETC2.0 {price(route.etc2)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : (
-        <p className="app-alert-error whitespace-pre-line">{result.message}</p>
-      )}
-      <a
-        className="block text-sm text-accent-text"
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        ドラぷらで詳しく見る ↗
-      </a>
-    </section>
   );
 }
