@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { computeOdometerSummary } from "./odometer-summary";
+import {
+  computeOdometerSummary,
+  findLastFuel,
+  odometerFromLastFuel,
+} from "./odometer-summary";
 
 const day = (value: string) => new Date(`${value}T12:00:00+09:00`);
 const now = day("2026-12-14");
@@ -84,5 +88,22 @@ describe("computeOdometerSummary", () => {
 
     assert.equal(summary.currentKm, null);
     assert.equal(summary.isStale, false);
+  });
+});
+
+describe("前回の給油からの距離での記録（#458）", () => {
+  it("直近の給油を選び、同じ日なら総走行距離が大きい方にする", () => {
+    const last = findLastFuel([
+      { date: day("2026-12-01"), odometer: 47_000 },
+      { date: day("2026-12-10"), odometer: 47_600 },
+      { date: day("2026-12-10"), odometer: 47_900 },
+    ]);
+
+    assert.equal(last?.odometer, 47_900);
+  });
+
+  it("給油時の値に距離を足して整数kmへ四捨五入する", () => {
+    assert.equal(odometerFromLastFuel(50_483, 128.4), 50_611);
+    assert.equal(odometerFromLastFuel(50_483, 128.5), 50_612);
   });
 });

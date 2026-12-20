@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireUserId } from "@/lib/auth-user";
-import { MAX_ODOMETER } from "@/lib/fuel-constants";
+import { MAX_DISTANCE_KM, MAX_ODOMETER } from "@/lib/fuel-constants";
 import { listFuelLogsForVehicle } from "@/lib/fuel-logs";
 import { listMaintenanceLogsForVehicle } from "@/lib/maintenance-logs";
 import { estimateCurrentOdometerKm } from "@/lib/maintenance-stats";
@@ -12,6 +12,10 @@ import {
   deleteOdometerReading,
   listOdometerReadingsForVehicle,
 } from "@/lib/odometer-readings";
+import {
+  findLastFuel,
+  odometerFromLastFuel,
+} from "@/lib/odometer-summary";
 import { formatDateForInput, formatOdometer } from "@/lib/vehicle-display";
 import { getVehicleForUser } from "@/lib/vehicles";
 
@@ -21,6 +25,8 @@ export type OdometerActionState = {
   /** 保存はしたが、確かめてほしいこと（前回より小さい値など）。 */
   warning?: string;
   resetToken?: number;
+  /** 保存した総走行距離。 */
+  odometer?: number;
 };
 
 function parseDate(value: FormDataEntryValue | null) {
@@ -63,6 +69,23 @@ function parseOdometer(value: FormDataEntryValue | null) {
   return { value: parsed } as const;
 }
 
+function parseDistanceSinceFuel(value: FormDataEntryValue | null) {
+  const text = String(value ?? "").trim();
+  const parsed = Number(text);
+
+  if (
+    !/^\d+(\.\d)?$/.test(text) ||
+    parsed <= 0 ||
+    parsed > MAX_DISTANCE_KM
+  ) {
+    return {
+      error: `前回の給油からの距離は${MAX_DISTANCE_KM.toLocaleString("ja-JP")}km以下の数値で入力してください（小数点1桁まで）`,
+    } as const;
+  }
+
+  return { value: parsed } as const;
+}
+
 function revalidateOdometerPaths(vehicleId: string) {
   revalidatePath("/odometer");
   revalidatePath("/fuel");
@@ -88,9 +111,13 @@ export async function createOdometerReadingAction(
       return { ok: false, error: date.error };
     }
 
-    const odometer = parseOdometer(formData.get("odometer"));
-    if ("error" in odometer) {
-      return { ok: false, error: odometer.error };
+    // 「前回の給油からの距離」で入力したときは distanceSinceFuel が来る（#458）
+    const byDistance = formData.has("distanceSinceFuel");
+    const input = byDistance
+      ? parseDistanceSinceFuel(formData.get("distanceSinceFuel"))
+      : parseOdometer(formData.get("odometer"));
+    if ("error" in input) {
+      return { ok: false, error: input.error };
     }
 
     // 記録前の推定値と比べる。メーターの読み違いを直すために小さい値を入れることも
@@ -100,6 +127,25 @@ export async function createOdometerReadingAction(
       listMaintenanceLogsForVehicle(userId, vehicleId),
       listOdometerReadingsForVehicle(userId, vehicleId),
     ]);
+    // 基準の値は画面から受け取らず、保存されている給油記録から取る
+    let odometer = input.value;
+    if (byDistance) {
+      const base = findLastFuel(fuelLogs ?? [])?.odometer;
+      if (base == null) {
+        return {
+          ok: false,
+          error: "直近の給油に総走行距離が無いため、今のメーター値で入力してください",
+        };
+      }
+      odometer = odometerFromLastFuel(base, input.value);
+      if (odometer > MAX_ODOMETER) {
+        return {
+          ok: false,
+          error: `走行距離は${MAX_ODOMETER.toLocaleString("ja-JP")}km以下にしてください`,
+        };
+      }
+    }
+
     const before = estimateCurrentOdometerKm(
       (fuelLogs ?? []).map((log) => ({
         date: log.date,
@@ -113,7 +159,7 @@ export async function createOdometerReadingAction(
 
     const created = await createOdometerReading(userId, vehicleId, {
       date: date.value,
-      odometer: odometer.value,
+      odometer,
     });
 
     if (!created) {
@@ -125,10 +171,11 @@ export async function createOdometerReadingAction(
     return {
       ok: true,
       warning:
-        before != null && odometer.value < before
+        before != null && odometer < before
           ? `これまでの記録（${formatOdometer(before)}）より小さい値で記録しました。入力の誤りなら履歴から削除してください`
           : undefined,
       resetToken: Date.now(),
+      odometer,
     };
   } catch {
     return { ok: false, error: "走行距離の記録に失敗しました" };

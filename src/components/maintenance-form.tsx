@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 
 import {
@@ -28,7 +27,6 @@ export function MaintenanceForm({
   tires,
   mountedTireId,
 }: MaintenanceFormProps) {
-  const router = useRouter();
   const closeModal = useMaintenanceModalClose();
   const boundAction = createMaintenanceLogAction.bind(null, vehicleId);
   const [state, formAction, pending] = useActionState(boundAction, initialState);
@@ -37,21 +35,14 @@ export function MaintenanceForm({
   useEffect(() => {
     if (state.ok) {
       formRef.current?.reset();
-      // モーダルの中なら閉じて一覧へ戻る。全画面ページなら一覧へ移る。
-      if (closeModal) {
-        closeModal();
-      } else {
-        router.push("/maintenance");
-      }
+      // 閉じて一覧へ戻る。
+      closeModal();
     }
-  }, [state.ok, router, closeModal]);
+  }, [state.ok, closeModal]);
 
   return (
-    <section className={closeModal ? undefined : "app-card"}>
-      {!closeModal && (
-        <h2 className="app-section-title">メンテナンス情報を入力</h2>
-      )}
-      <p className={closeModal ? "text-sm text-slate-500" : "mt-1 text-sm text-slate-500"}>
+    <section>
+      <p className="text-sm text-slate-500">
         カテゴリは
         <Link href="/settings" className="font-medium text-violet-700 hover:underline dark:text-violet-300">
           設定画面

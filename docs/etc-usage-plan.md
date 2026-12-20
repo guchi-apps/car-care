@@ -70,7 +70,8 @@ IC 間料金の公開 API は見つからず、Google Routes API は規約上 Op
 - **共通の枠は `AppShell` が `/etc/map` のときだけ描画しない**（サイドバー・車情報ボタン・下部メニュー）。
   重ねて隠すと、地図の上のパネルと浮いたボタンが重なり、見えないボタンへフォーカスも移る
 - 結果はスマホでは下から出るハーフモーダル（`src/components/etc-bottom-sheet.tsx`。依存を足さず
-  pointer イベントで引く。止まる位置は「つまみだけ・半分・ほぼ全面」）、PC・iPad（`lg` 以上）では左のパネル。
+  pointer イベントで引く。止まる位置は「つまみだけ・半分・ほぼ全面」）。左のパネルになるのは端末の種類ではなく
+  幅 1024px 以上（`DESKTOP_QUERY`）の画面で、縦向きの iPad などそれより狭い画面はハーフモーダル。
   地図のルートは `fitBounds` の余白でパネルに隠れない範囲へ収める
 - ハーフモーダルが地図右下の出典を隠すので、ハーフモーダルの末尾にも出典を書いている
 - 検索していないときは、今の渋滞・通行止・規制を上り・下り別の線で重ねる（#451。下の「今の交通情報」）
@@ -106,7 +107,8 @@ IC 間料金の公開 API は見つからず、Google Routes API は規約上 Op
 料金を検索していないとき、全画面の地図に今の渋滞（赤）・通行止（黒）・規制（橙）を上り・下り別の線で出す。
 取得はドラとら（NEXCO東日本の交通情報サイト）の地図が使う内部の口
 `https://www.drivetraffic.jp/cgi/traffic_offsetline_info?kind=realtime&zoom=<5|8|11>`
-（`src/lib/etc/traffic.ts`・`src/app/(app)/etc/actions.ts` の `getEtcTraffic`）。
+（`src/lib/etc/traffic.ts`・`src/app/api/etc/traffic/route.ts`）。画面は Server Action ではなく GET で取る
+（Server Action は1件ずつ順に実行され、応答が遅いと料金検索が後ろで待つため。#456）。
 
 - **非公式の口で、ページの作りが変わると取れなくなる。** 読めないときは線を出さず「取得できませんでした」と
   出すだけで、地図と料金検索はそのまま使える。成否はHTTPステータスでなく本文の `header.return_code`（`"0000"`）で決める
