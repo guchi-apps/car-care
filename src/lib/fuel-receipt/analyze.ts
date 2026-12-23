@@ -17,7 +17,7 @@ import {
 import type { FuelReceiptReading } from "@/lib/fuel-receipt/types";
 
 const API_URL = "https://api.anthropic.com/v1/messages";
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-opus-5-6";
 const TIMEOUT_MS = 60_000;
 
 export function getAnthropicApiKey(): string | null {
@@ -153,6 +153,11 @@ export function parseResponse(response: MessagesResponse): FuelReceiptReading {
 
   if (response.stop_reason === "max_tokens") {
     throw new FuelReceiptError("failed", "truncated");
+  }
+
+  // 出力がスキーマに沿わなかった応答は、JSON として読めても使わない
+  if (response.stop_reason === "schema_enforcement_failed") {
+    throw new FuelReceiptError("failed", "schema enforcement failed");
   }
 
   const text = (response.content ?? [])

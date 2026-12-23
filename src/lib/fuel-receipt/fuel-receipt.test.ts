@@ -67,6 +67,15 @@ test("拒否は unreadable、JSONでない応答と打ち切りは failed", () =
     error instanceof FuelReceiptError && error.kind === expected;
   assert.throws(() => parseResponse({ stop_reason: "refusal" }), kind("unreadable"));
   assert.throws(() => parseResponse({ stop_reason: "max_tokens" }), kind("failed"));
+  // 中身が読める JSON でも使わない
+  assert.throws(
+    () =>
+      parseResponse({
+        stop_reason: "schema_enforcement_failed",
+        content: [{ type: "text", text: JSON.stringify(raw) }],
+      }),
+    kind("failed"),
+  );
   assert.throws(
     () => parseResponse({ content: [{ type: "text", text: "nope" }] }),
     kind("failed"),
