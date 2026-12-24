@@ -54,12 +54,6 @@ function ScheduleCell({ item }: { item: MaintenanceScheduleItem }) {
   const [primary, secondary] = remaining.sort(
     (left, right) => Number(right.overdue) - Number(left.overdue),
   );
-  const interval = [
-    item.intervalKm != null && formatMaintenanceIntervalKm(item.intervalKm),
-    item.intervalDays != null && formatMaintenanceIntervalDays(item.intervalDays),
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   return (
     <li className={cellClass}>
@@ -71,7 +65,7 @@ function ScheduleCell({ item }: { item: MaintenanceScheduleItem }) {
       )}
       <div className="mt-1 space-y-0.5 text-xs text-slate-500">
         {!item.hasLastLog ? (
-          <p>前回の記録がないため、残りは算出できません。</p>
+          <p>前回の記録なし</p>
         ) : (
           <>
             {secondary && (
@@ -85,15 +79,12 @@ function ScheduleCell({ item }: { item: MaintenanceScheduleItem }) {
                 {secondary.label}
               </p>
             )}
-            <p>
-              前回:{" "}
-              {item.lastLogDate ? formatDateJa(new Date(item.lastLogDate)) : "—"}
-              {item.lastLogOdometer != null &&
-                ` · ${formatOdometer(item.lastLogOdometer)}`}
-            </p>
+            <p>前回 {item.lastLogDate ? formatDateJa(new Date(item.lastLogDate)) : "—"}</p>
+            {item.lastLogOdometer != null && <p>{formatOdometer(item.lastLogOdometer)}</p>}
           </>
         )}
-        <p>{interval}</p>
+        {item.intervalKm != null && <p>{formatMaintenanceIntervalKm(item.intervalKm)}</p>}
+        {item.intervalDays != null && <p>{formatMaintenanceIntervalDays(item.intervalDays)}</p>}
       </div>
     </li>
   );
@@ -124,9 +115,6 @@ export function MaintenanceSchedulePanel({
             <p className={`${valueClass} text-slate-900 dark:text-slate-100`}>
               {currentOdometerKm.toLocaleString("ja-JP")}
               <span className={`ml-1 ${unitClass}`}>km</span>
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              給油・整備・走行距離の記録から
             </p>
           </li>
         )}

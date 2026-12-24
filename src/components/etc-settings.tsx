@@ -74,7 +74,7 @@ export function EtcSettings({ setting, vehicles }: EtcSettingsProps) {
         <ActionResult state={saveState} />
 
         <button type="submit" disabled={saving} className="app-btn-primary">
-          {saving ? "保存中..." : "保存"}
+          {saving ? "保存中..." : "設定を保存"}
         </button>
       </form>
 

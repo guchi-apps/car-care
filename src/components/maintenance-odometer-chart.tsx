@@ -252,10 +252,7 @@ export function MaintenanceOdometerChart({
               stroke="#ffffff"
               strokeWidth="2"
             />
-            <title>
-              {marker.categoryName} · {formatMonthDay(marker.date)} ·{" "}
-              {formatOdometer(marker.odometer)}
-            </title>
+            <title>{`${marker.categoryName}\n${formatMonthDay(marker.date)}\n${formatOdometer(marker.odometer)}`}</title>
           </g>
         ))}
 
@@ -287,11 +284,6 @@ export function MaintenanceOdometerChart({
 
       {legendCategories.length > 0 && (
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-slate-500">
-            {selectedCategoryId
-              ? "同じカテゴリをもう一度タップするとすべて表示に戻ります"
-              : "カテゴリをタップすると、その整備記録だけを表示します"}
-          </p>
           <ul className="flex flex-wrap gap-2">
             {legendCategories.map((marker) => {
               const isSelected = selectedCategoryId === marker.categoryId;

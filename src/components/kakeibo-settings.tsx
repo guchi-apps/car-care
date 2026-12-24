@@ -40,11 +40,7 @@ export function KakeiboSettings({ setting }: KakeiboSettingsProps) {
       </h2>
 
       <p className="mt-3 text-sm app-text-muted">
-        給油を記録すると、同じ内容を家計簿アプリ（Asset
-        Manager）へ送ります。金額・給油日・スタンド名・給油量がそのまま入り、内訳を確認したうえでZaimへ登録されます。
-      </p>
-      <p className="mt-2 text-xs app-text-subtle">
-        Zaimへの登録はAsset Manager側で行うため、あとからクレジットカードの明細で置き換えられます。
+        給油を記録すると、家計簿アプリ（Asset Manager）へ送ります。内訳を確認したうえでZaimへ登録されます。
       </p>
 
       <form
@@ -79,7 +75,7 @@ export function KakeiboSettings({ setting }: KakeiboSettingsProps) {
             className="app-input"
           />
           <p className="mt-1 text-xs app-text-subtle">
-            Zaimに登録しているカードの名前をそのまま入力します。空にすると、家計簿アプリ側で決めた既定のカードへ登録されます。
+            Zaimに登録しているカードの名前をそのまま入力します。空にすると、Asset Manager側で決めた既定のカードへ登録されます。
           </p>
         </div>
 
@@ -89,7 +85,7 @@ export function KakeiboSettings({ setting }: KakeiboSettingsProps) {
         )}
 
         <button type="submit" disabled={pending} className="app-btn-primary">
-          {pending ? "保存中..." : "保存"}
+          {pending ? "保存中..." : "設定を保存"}
         </button>
       </form>
 

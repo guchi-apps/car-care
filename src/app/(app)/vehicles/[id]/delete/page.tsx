@@ -42,9 +42,6 @@ export default async function VehicleDeletePage({
           </div>
 
           <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-900/40">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wide app-text-subtle">
-              削除対象
-            </p>
             <VehicleDetails vehicle={vehicle} />
           </div>
 

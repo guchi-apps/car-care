@@ -17,7 +17,7 @@ const fuelIconBg = "bg-amber-100 dark:bg-amber-900/40";
 export const menuItems: MenuItem[] = [
   {
     title: "走行距離",
-    desc: "今のメーター値・走行距離の記録",
+    desc: "総走行距離の記録",
     icon: "gauge",
     href: "/odometer",
     ready: true,
@@ -35,7 +35,7 @@ export const menuItems: MenuItem[] = [
   },
   {
     title: "メンテナンス",
-    desc: "カテゴリ別の整備履歴",
+    desc: "カテゴリ別のメンテナンス履歴",
     icon: "wrench",
     href: "/maintenance",
     ready: true,

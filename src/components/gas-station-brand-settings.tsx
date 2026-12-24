@@ -19,7 +19,7 @@ import {
 const initialState: SettingsActionState = { ok: false };
 
 const KEYWORDS_HELP =
-  "半角カンマ（,）で区切って入力します。全角読点（、）でも入力できます。例: eneos,エネオス,ESS";
+  "地図の店舗名からブランドを判定します。カンマ（, または 、）区切りで入力します。";
 
 function SectionExpandMark({ expanded }: { expanded: boolean }) {
   return (
@@ -158,11 +158,9 @@ export function GasStationBrandSettings({
           <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
             ガソリンスタンドブランド
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {sectionExpanded
-              ? "給油記録のブランド選択肢と表示順を管理します。ブランドをタップすると編集画面が開きます。地図からの自動判定には「判定キーワード」を使います。"
-              : `${orderedBrands.length}件のブランドを登録中`}
-          </p>
+          {!sectionExpanded && (
+            <p className="mt-1 text-sm text-slate-500">{orderedBrands.length}件のブランドを登録中</p>
+          )}
         </div>
         <SectionExpandMark expanded={sectionExpanded} />
       </button>
@@ -386,7 +384,7 @@ function BrandRow({
             )}
             {isOther && (
               <p className="mt-0.5 text-xs text-slate-500">
-                一覧にないブランドを給油記録時に手入力するための項目です（常に最後に表示）。
+                一覧にないブランドは、給油記録で手入力できます。
               </p>
             )}
           </div>
@@ -435,7 +433,7 @@ function BrandRow({
           {updateState.error && <p className="app-alert-error">{updateState.error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={updatePending} className="app-btn-primary px-3 py-2">
-              {updatePending ? "保存中..." : "保存"}
+              {updatePending ? "保存中..." : "変更を保存"}
             </button>
             <button
               type="button"
