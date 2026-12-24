@@ -503,7 +503,7 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
             </span>
           ))}
           <span className="text-muted">
-            ドラとら {traffic.result.updatedAt.slice(11)}時点・上下線で左右に分けて表示
+            ドラとら {traffic.result.updatedAt.slice(11)}時点
           </span>
         </p>
       ) : (
@@ -697,11 +697,11 @@ export function EtcFareSearch({ usages }: { usages: EtcFareUsage[] }) {
         disabled={!names || searching}
         onClick={search}
       >
-        {searching ? "調べています..." : "検索"}
+        {searching ? "調べています..." : "料金を検索"}
       </button>
       {unnamed.length > 0 && (
         <p className="mt-2 text-xs text-amber-800 dark:text-amber-200">
-          {unnamed.map((ic) => ic.n).join("・")}
+          {unnamed.map((ic) => ic.n).join("と")}
           はドラぷらの名前と対応が取れていないため、料金を調べられません。別のICを選んでください。
         </p>
       )}

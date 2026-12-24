@@ -98,10 +98,9 @@ export function MaintenanceFormFields({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-slate-500">
-            {mountedTire && `いまの装着: ${mountedTire.name}。`}
-            タイヤを付け替えた記録でだけ選びます
-          </p>
+          {mountedTire && (
+            <p className="mt-1 text-xs text-slate-500">いまの装着: {mountedTire.name}</p>
+          )}
         </div>
       )}
 
@@ -142,7 +141,7 @@ export function MaintenanceFormFields({
           className="app-input"
         />
         <p className="mt-1 text-xs text-slate-500">
-          車検などと同時に実施した作業は、別カテゴリの記録で0円と入力できます
+          別の記録にまとめて払った作業は、0円で入力できます
         </p>
       </div>
 

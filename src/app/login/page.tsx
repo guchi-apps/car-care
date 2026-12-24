@@ -69,23 +69,6 @@ export default async function LoginPage({
 
   return (
     <div className="app-brand-surface relative flex min-h-full flex-1 items-center justify-center overflow-hidden py-12">
-      {/* 背景の装飾。情報は持たないので読み上げ対象から外す */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-80 -left-48 h-[780px] w-[780px] rounded-full bg-[radial-gradient(circle,rgba(169,196,208,0.22),rgba(169,196,208,0)_66%)] dark:bg-[radial-gradient(circle,rgba(169,196,208,0.10),rgba(169,196,208,0)_66%)]" />
-        <svg
-          viewBox="0 0 620 620"
-          className="absolute -right-28 -bottom-44 h-[620px] w-[620px] opacity-[0.16]"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2"
-        >
-          <circle cx="310" cy="310" r="298" />
-          <circle cx="310" cy="310" r="232" />
-          <circle cx="310" cy="310" r="166" />
-          <circle cx="310" cy="310" r="100" />
-        </svg>
-      </div>
-
       <div className="relative grid w-full max-w-[1080px] justify-items-center gap-9 px-6 text-center lg:grid-cols-[1fr_392px] lg:items-center lg:justify-items-stretch lg:gap-[88px] lg:px-16 lg:text-left">
         <div className="grid justify-items-center gap-3.5 lg:justify-items-start lg:gap-4">
           <AppMark
@@ -95,9 +78,6 @@ export default async function LoginPage({
           <h1 className="text-[34px] leading-tight font-bold text-white lg:text-[52px]">
             Car Care
           </h1>
-          <p className="text-sm text-slate-200 lg:max-w-[30ch] lg:text-[17px] dark:text-slate-300">
-            給油もメンテナンスも費用も、この 1 つで記録する。
-          </p>
 
           <ul className="mt-1 flex flex-wrap justify-center gap-2 lg:mt-3 lg:flex-col lg:items-start lg:gap-3">
             {features.map(({ short, long, Icon }) => (
@@ -119,9 +99,6 @@ export default async function LoginPage({
           <h2 className="text-[19px] font-bold text-slate-900 dark:text-slate-100">
             ログイン
           </h2>
-          <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
-            Google アカウントでサインインします
-          </p>
 
           {errorMessage && (
             <div className="app-alert-error mt-4 px-3 py-2.5">

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 
 import {
@@ -42,15 +41,7 @@ export function MaintenanceForm({
 
   return (
     <section>
-      <p className="text-sm text-slate-500">
-        カテゴリは
-        <Link href="/settings" className="font-medium text-violet-700 hover:underline dark:text-violet-300">
-          設定画面
-        </Link>
-        から追加・編集できます。
-      </p>
-
-      <form ref={formRef} action={formAction} className="mt-5 space-y-4">
+      <form ref={formRef} action={formAction} className="space-y-4">
         <MaintenanceFormFields
           categories={categories}
           tires={tires}

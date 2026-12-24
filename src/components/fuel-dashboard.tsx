@@ -30,7 +30,7 @@ function FuelSummaryMetric({
   label: string;
   value: string | null;
   unit?: string;
-  hint: ReactNode;
+  hint?: ReactNode;
 }) {
   return (
     <div className="min-w-0 bg-surface p-4">
@@ -45,7 +45,7 @@ function FuelSummaryMetric({
           </span>
         )}
       </p>
-      <p className="mt-1 text-xs text-slate-500">{hint}</p>
+      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
     </div>
   );
 }
@@ -117,11 +117,9 @@ export function FuelSummary({ stats }: FuelSummaryProps) {
                 unit=" km/L"
                 higherIsBetter
               />
-            ) : latestEfficiency !== null ? (
-              "満タン給油ベース"
-            ) : (
+            ) : latestEfficiency === null ? (
               "満タン給油の記録が必要"
-            )
+            ) : null
           }
         />
         <FuelSummaryMetric
@@ -159,7 +157,7 @@ export function FuelSummary({ stats }: FuelSummaryProps) {
           hint={
             totalOdometerKm === null
               ? "登録時走行距離または記録が必要"
-              : "給油・整備・走行距離の記録から"
+              : null
           }
         />
         <FuelSummaryMetric
@@ -169,16 +167,14 @@ export function FuelSummary({ stats }: FuelSummaryProps) {
           }
           hint={
             fillDateParts && daysSinceLatestFill !== null
-              ? [
-                  `${fillDateParts[0]}年`,
-                  daysSinceLatestFill === 0
-                    ? "今日"
-                    : daysSinceLatestFill > 0
-                      ? `${daysSinceLatestFill}日前`
-                      : null,
-                ]
-                  .filter(Boolean)
-                  .join("・")
+              ? (
+                <span className="flex gap-3">
+                  <span>{fillDateParts[0]}年</span>
+                  {daysSinceLatestFill >= 0 && (
+                    <span>{daysSinceLatestFill === 0 ? "今日" : `${daysSinceLatestFill}日前`}</span>
+                  )}
+                </span>
+              )
               : "給油記録が必要"
           }
         />

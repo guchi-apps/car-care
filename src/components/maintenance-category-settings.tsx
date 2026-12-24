@@ -145,11 +145,9 @@ export function MaintenanceCategorySettings({
           <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
             メンテナンスカテゴリ
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {sectionExpanded
-              ? "整備記録のカテゴリ選択肢・表示順・交換・整備間隔（km / 日）を管理します。"
-              : `${orderedCategories.length}件のカテゴリを登録中`}
-          </p>
+          {!sectionExpanded && (
+            <p className="mt-1 text-sm text-slate-500">{orderedCategories.length}件のカテゴリを登録中</p>
+          )}
         </div>
         <SectionExpandMark expanded={sectionExpanded} />
       </button>
@@ -240,9 +238,7 @@ export function MaintenanceCategorySettings({
                     />
                   </div>
                 </div>
-                <p className="text-xs text-slate-500">
-                  間隔は km・日のいずれかまたは両方を登録できます。空欄の項目は使いません。
-                </p>
+                <p className="text-xs text-slate-500">km と日は片方だけでも登録できます。</p>
                 {createState.error && <p className="app-alert-error">{createState.error}</p>}
                 {createState.ok && <p className="app-alert-success">カテゴリを追加しました</p>}
                 <button type="submit" disabled={createPending} className="app-btn-primary">
@@ -382,10 +378,13 @@ function CategoryRow({
               </p>
             )}
             {(category.intervalKm != null || category.intervalDays != null) && (
-              <p className="mt-0.5 text-xs text-slate-500">
-                {category.intervalKm != null && `${category.intervalKm.toLocaleString("ja-JP")} km`}
-                {category.intervalKm != null && category.intervalDays != null && " · "}
-                {category.intervalDays != null && `${category.intervalDays.toLocaleString("ja-JP")} 日`}
+              <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
+                {category.intervalKm != null && (
+                  <span>{category.intervalKm.toLocaleString("ja-JP")} km ごと</span>
+                )}
+                {category.intervalDays != null && (
+                  <span>{category.intervalDays.toLocaleString("ja-JP")} 日ごと</span>
+                )}
               </p>
             )}
           </div>
@@ -447,13 +446,11 @@ function CategoryRow({
               />
             </div>
           </div>
-          <p className="text-xs text-slate-500">
-            間隔は km・日のいずれかまたは両方を登録できます。空欄にすると未設定になります。
-          </p>
+          <p className="text-xs text-slate-500">km と日は片方だけでも登録できます。</p>
           {updateState.error && <p className="app-alert-error">{updateState.error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={updatePending} className="app-btn-primary px-3 py-2">
-              {updatePending ? "保存中..." : "保存"}
+              {updatePending ? "保存中..." : "変更を保存"}
             </button>
             <button type="button" onClick={onExpand} className="app-btn-secondary px-3 py-2">
               閉じる
@@ -473,7 +470,7 @@ function CategoryRow({
               title={`カテゴリ「${category.name}」を削除しますか？`}
               description={
                 logCount > 0
-                  ? `このカテゴリに紐づく整備記録 ${logCount}件もすべて削除されます。この操作は取り消せません。`
+                  ? `このカテゴリに紐づくメンテナンス記録 ${logCount}件もすべて削除されます。この操作は取り消せません。`
                   : "このカテゴリを削除します。この操作は取り消せません。"
               }
               deleting={deleting}

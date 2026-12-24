@@ -72,11 +72,7 @@ export function FuelForm({
 
   return (
     <section>
-      <p className="text-sm text-slate-500">
-        前回給油からの距離を入力するとオドメーターが、満タン給油時は前回の満タンからの距離と給油量で燃費が自動計算されます。
-      </p>
-
-      <form action={formAction} className="mt-5 space-y-4">
+      <form action={formAction} className="space-y-4">
         <FuelFormFields
           key={formKey}
           receiptEnabled={receiptEnabled}

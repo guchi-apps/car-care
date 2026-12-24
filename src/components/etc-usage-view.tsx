@@ -58,7 +58,7 @@ export function EtcUsageView({ summary }: { summary: EtcUsageSummary }) {
             よく使う区間
           </h2>
           <p className="mt-1 mb-3 text-sm app-text-muted">
-            取り込み済みの全期間の、回数・合計額の上位
+            取り込み済みの全期間の上位
           </p>
           <ul className="divide-y divide-border text-sm">
             {summary.topSections.map((s) => (
@@ -72,10 +72,9 @@ export function EtcUsageView({ summary }: { summary: EtcUsageSummary }) {
         </section>
 
         <section className="app-card" aria-labelledby="etc-recent-title">
-          <h2 id="etc-recent-title" className="app-section-title">
+          <h2 id="etc-recent-title" className="app-section-title mb-3">
             直近の利用履歴
           </h2>
-          <p className="mt-1 mb-3 text-sm app-text-muted">新しい順に{summary.recent.length}件</p>
           <ul className="divide-y divide-border text-sm">
             {summary.recent.map((u, i) => (
               <li key={i} className="flex items-baseline gap-3 py-2">

@@ -55,7 +55,7 @@ function parseOdometer(value: FormDataEntryValue | null) {
   const text = String(value ?? "").trim();
 
   if (!text) {
-    return { error: "今のメーター値を入力してください" } as const;
+    return { error: "今の総走行距離を入力してください" } as const;
   }
 
   const parsed = Number(text);
@@ -134,7 +134,7 @@ export async function createOdometerReadingAction(
       if (base == null) {
         return {
           ok: false,
-          error: "直近の給油に総走行距離が無いため、今のメーター値で入力してください",
+          error: "直近の給油に総走行距離が無いため、今の総走行距離で入力してください",
         };
       }
       odometer = odometerFromLastFuel(base, input.value);

@@ -82,10 +82,7 @@ export function AppSidebar({ open, onClose, user, showEtc = false }: AppSidebarP
         }`}
       >
         <div className="border-b border-border px-4 py-5">
-          <p className="text-xs font-medium tracking-wide text-muted uppercase">
-            Car Care
-          </p>
-          <p className="mt-0.5 text-sm font-semibold text-foreground">メニュー</p>
+          <p className="text-sm font-semibold text-foreground">Car Care</p>
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3">
