@@ -35,7 +35,7 @@ export const menuItems: MenuItem[] = [
   },
   {
     title: "メンテナンス",
-    desc: "カテゴリ別の整備履歴",
+    desc: "カテゴリ別のメンテナンス履歴",
     icon: "wrench",
     href: "/maintenance",
     ready: true,

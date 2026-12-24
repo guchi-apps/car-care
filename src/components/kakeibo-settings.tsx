@@ -75,7 +75,7 @@ export function KakeiboSettings({ setting }: KakeiboSettingsProps) {
             className="app-input"
           />
           <p className="mt-1 text-xs app-text-subtle">
-            Zaimに登録しているカードの名前をそのまま入力します。空にすると、家計簿アプリ側で決めた既定のカードへ登録されます。
+            Zaimに登録しているカードの名前をそのまま入力します。空にすると、Asset Manager側で決めた既定のカードへ登録されます。
           </p>
         </div>
 

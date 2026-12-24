@@ -191,7 +191,7 @@ export async function sendFuelLogToKakeibo(
         target,
         message:
           response.reason ??
-          "家計簿アプリで内訳を確認してから登録されます",
+          "Asset Managerで内訳を確認してから登録されます",
       };
     }
 

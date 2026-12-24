@@ -70,7 +70,7 @@ export async function deleteTire(userId: string, tireId: string) {
   if (tire._count.maintenanceLogs > 0) {
     return {
       error:
-        "整備記録で使っているタイヤは削除できません。使わなくなった場合は「使用終了」にしてください",
+        "メンテナンス記録で使っているタイヤは削除できません。使わなくなった場合は「使用終了」にしてください",
     } as const;
   }
 
