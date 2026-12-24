@@ -97,7 +97,7 @@ function FuelEditForm({
 
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pending} className="app-btn-primary">
-          {pending ? "保存中..." : "保存"}
+          {pending ? "保存中..." : "変更を保存"}
         </button>
         <button type="button" onClick={onCancel} className="app-btn-secondary">
           キャンセル
@@ -248,18 +248,17 @@ export function FuelLogDetailDialog({
           />
         ) : (
           <>
-            <p className="app-text-muted mt-3 text-sm">
-              {formatCurrency(fuelLog.totalCost)} ·{" "}
-              {formatFuelAmount(fuelLog.fuelAmount)} ·{" "}
-              {formatPricePerLiter(fuelLog.pricePerLiter)}
-              {efficiency !== null &&
-                ` · 燃費 ${formatFuelEfficiency(efficiency)}`}
-            </p>
             {stationName && (
-              <p className="app-text-muted text-sm">{stationName}</p>
+              <p className="app-text-muted mt-3 text-sm">{stationName}</p>
             )}
 
             <dl className="mt-4 grid grid-cols-2 gap-2">
+              <DetailCell label="合計金額" value={formatCurrency(fuelLog.totalCost)} />
+              <DetailCell label="給油量" value={formatFuelAmount(fuelLog.fuelAmount)} />
+              <DetailCell label="単価" value={formatPricePerLiter(fuelLog.pricePerLiter)} />
+              {efficiency !== null && (
+                <DetailCell label="燃費" value={formatFuelEfficiency(efficiency)} />
+              )}
               <DetailCell
                 label="前回からの距離"
                 value={formatDistanceKmValue(fuelLog.distanceKm)}

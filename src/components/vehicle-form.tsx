@@ -29,9 +29,6 @@ export function VehicleForm() {
   return (
     <section className="app-card">
       <h2 className="app-section-title">車両を登録</h2>
-      <p className="mt-1 text-sm app-text-subtle">
-        車両名は必須です。車種名・型式・燃料種別・車検満了日の入力を推奨します。
-      </p>
 
       <form ref={formRef} action={formAction} className="mt-5 space-y-4">
         <VehicleFormFields />

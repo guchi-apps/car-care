@@ -221,11 +221,9 @@ export function RegisteredGasStationSettings({
           <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
             登録店舗
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {sectionExpanded
-              ? "給油記録で登録した店舗の名称・位置を編集・削除できます。店舗をタップすると編集画面が開きます。"
-              : collapsedSummary}
-          </p>
+          {!sectionExpanded && (
+            <p className="mt-1 text-sm text-slate-500">{collapsedSummary}</p>
+          )}
         </div>
         <SectionExpandMark expanded={sectionExpanded} />
       </button>
@@ -530,7 +528,7 @@ function StationRow({
           <div>
             <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">位置（地図）</h3>
             <p className="mt-1 text-xs text-slate-500">
-              地図から店舗を選ぶと位置情報が更新されます。ブランド名・店舗名も自動入力されます。
+              地図で店舗を選ぶと、ブランド名と店舗名も入力されます。
             </p>
             <div className="mt-3">
               <RegisteredStationMapSection
@@ -541,13 +539,11 @@ function StationRow({
                 onSelectStation={handleMapSelect}
               />
             </div>
-            {selectedOsmId ? (
-              <p className="mt-2 text-xs text-slate-500">地図 ID: {selectedOsmId}</p>
-            ) : selectedLatitude != null && selectedLongitude != null ? (
-              <p className="mt-2 text-xs text-slate-500">地図上の位置: 手動設定済み</p>
-            ) : (
-              <p className="mt-2 text-xs text-slate-500">地図上の位置は未設定です</p>
-            )}
+            <p className="mt-2 text-xs text-slate-500">
+              {selectedOsmId || (selectedLatitude != null && selectedLongitude != null)
+                ? "地図上の位置は設定済みです"
+                : "地図上の位置は未設定です"}
+            </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -628,7 +624,7 @@ function StationRow({
           {updateState.error && <p className="app-alert-error">{updateState.error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={updatePending} className="app-btn-primary px-3 py-2">
-              {updatePending ? "保存中..." : "保存"}
+              {updatePending ? "保存中..." : "変更を保存"}
             </button>
             <button
               type="button"

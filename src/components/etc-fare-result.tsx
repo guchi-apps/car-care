@@ -41,21 +41,14 @@ function RouteDetail({ route }: { route: FareRoute }) {
               {point.name.normalize("NFKC")}
             </p>
             {point.section && (
-              <p
-                className="my-1 ml-1 border-l-4 border-blue-700 py-1 pl-3 text-xs app-text-muted"
-                style={
-                  point.section.normalMinutes === null
-                    ? undefined
-                    : { borderColor: CONGESTION_COLOR }
-                }
-              >
-                {roadLabel(point.section.road)} {point.section.distance}・{point.section.minutes}分
+              <div className="my-1 ml-4 flex flex-wrap gap-x-3 rounded-lg bg-surface-muted px-3 py-1.5 text-xs app-text-muted">
+                <span>{roadLabel(point.section.road)}</span>
+                <span>{point.section.distance}</span>
+                <span>{point.section.minutes}分</span>
                 {point.section.normalMinutes !== null && (
-                  <span className={`ml-1 ${WARN_TAG}`}>
-                    渋滞（通常{point.section.normalMinutes}分）
-                  </span>
+                  <span className={WARN_TAG}>渋滞（通常{point.section.normalMinutes}分）</span>
                 )}
-              </p>
+              </div>
             )}
           </li>
         ))}
@@ -130,6 +123,7 @@ export function EtcFareResults({
                     <span className="truncate">{item.time}</span>
                   </span>
                   <span className="mt-0.5 block text-lg leading-tight font-bold">
+                    <span className="mr-1 text-xs font-normal">ETC</span>
                     {price(item.etc)}
                   </span>
                   <span className="mt-1 block">
@@ -143,10 +137,14 @@ export function EtcFareResults({
           {route && (
             <div>
               {roads.length > 0 && <p className="text-sm font-bold">{roads.join(" → ")}</p>}
-              <p className="text-xs app-text-muted">
-                {route.time}・{route.distance}・ETC料金 {price(route.etc)}（通常{" "}
-                {price(route.normal)}・ETC2.0 {price(route.etc2)}）
-              </p>
+              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+                <dt className="app-text-muted">距離</dt>
+                <dd>{route.distance}</dd>
+                <dt className="app-text-muted">通常料金</dt>
+                <dd>{price(route.normal)}</dd>
+                <dt className="app-text-muted">ETC2.0</dt>
+                <dd>{price(route.etc2)}</dd>
+              </dl>
               {route.points.length > 1 ? (
                 <RouteDetail route={route} />
               ) : (
@@ -155,10 +153,13 @@ export function EtcFareResults({
             </div>
           )}
           {children}
-          <p className="text-xs app-text-subtle">
-            時間は出発日時の渋滞予測を含みます。地図の経路は目安で、点線は道路の形が分からない区間です。
-            料金はドラぷら（NEXCO東日本）の検索結果です。深夜・休日などの割引の条件はドラぷらで確認できます。
-          </p>
+          <details className="text-xs app-text-subtle">
+            <summary className="cursor-pointer">料金と時間の前提</summary>
+            <p className="mt-1">
+              時間は出発日時の渋滞予測を含みます。地図の経路は目安で、点線は道路の形が分からない区間です。
+              料金はドラぷら（NEXCO東日本）の検索結果です。深夜・休日などの割引の条件はドラぷらで確認できます。
+            </p>
+          </details>
         </>
       ) : (
         <p className="app-alert-error whitespace-pre-line">{result.message}</p>

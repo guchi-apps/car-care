@@ -161,7 +161,7 @@ function TireDialog({
             disabled={pending || deleting}
             className="app-btn-primary w-full"
           >
-            {pending ? "保存中..." : tire ? "保存" : "追加する"}
+            {pending ? "保存中..." : tire ? "変更を保存" : "タイヤを追加"}
           </button>
         </form>
 
@@ -288,13 +288,13 @@ export function TireSection({
           タイヤを追加
         </button>
       </div>
-      <p className="text-sm text-slate-500">
-        {tires.length === 0
-          ? "夏用・冬用などのタイヤを登録すると、タイヤごとの走行距離を確認できます。"
-          : tires.some((tire) => tire.isMounted)
-            ? "メンテナンス記録で「装着したタイヤ」を選ぶと、走行距離を自動で集計します。"
-            : "いま装着しているタイヤを「装着したタイヤ」で選んだメンテナンス記録（費用0円でも可）を登録すると、そこから走行距離を数えます。"}
-      </p>
+      {!tires.some((tire) => tire.isMounted) && (
+        <p className="text-sm text-slate-500">
+          {tires.length === 0
+            ? "夏用・冬用などのタイヤを登録すると、タイヤごとの走行距離を確認できます。"
+            : "装着中のタイヤをメンテナンス記録の「装着したタイヤ」で選ぶと、走行距離を数え始めます（費用0円でも可）。"}
+        </p>
+      )}
       {tires.length > 0 && (
         <div className="app-card overflow-hidden p-0">
           <ul className="flex flex-wrap gap-px bg-border">

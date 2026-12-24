@@ -24,10 +24,6 @@ export default async function VehicleEditPage({ params }: VehicleEditPageProps) 
       <AppPage className="space-y-6">
         <section className="app-card">
           <h2 className="app-section-title">車両情報を編集</h2>
-          <p className="mt-1 text-sm app-text-subtle">
-            「{vehicle.name}」の変更内容を入力して保存してください。
-          </p>
-
           <div className="mt-5">
             <VehicleEditForm vehicle={vehicle} />
           </div>

@@ -63,7 +63,7 @@ type HomeOdometerCardProps = {
 };
 
 const INPUT_MODES = [
-  { value: "meter", label: "今のメーター値" },
+  { value: "meter", label: "今の総走行距離" },
   { value: "distance", label: "前回の給油からの距離" },
 ] as const;
 
@@ -149,7 +149,7 @@ export function HomeOdometerCard({
           </>
         ) : (
           <p className="text-sm app-text-muted">
-            まだ走行距離が分かる記録がありません。今のメーター値を入れてみましょう。
+            まだ走行距離が分かる記録がありません。今の総走行距離を入力してください。
           </p>
         )}
       </div>
@@ -170,7 +170,6 @@ export function HomeOdometerCard({
               <p className="mt-0.5 text-lg font-bold tabular-nums">
                 +{km(summary.thisMonthKm)} km
               </p>
-              <p className="mt-0.5 text-xs app-text-subtle">月初から</p>
             </div>
           )}
         </div>
@@ -204,7 +203,7 @@ export function HomeOdometerCard({
           })}
         </div>
         <label htmlFor="home-odometer-input" className="sr-only">
-          {byDistance ? "前回の給油からの距離（km）" : "今のメーター値（km）"}
+          {byDistance ? "前回の給油からの距離（km）" : "今の総走行距離（km）"}
         </label>
         <div className="flex items-stretch gap-2">
           <div className="relative min-w-0 flex-1">
@@ -234,7 +233,7 @@ export function HomeOdometerCard({
                 max={MAX_ODOMETER}
                 step={1}
                 required
-                placeholder="今のメーター値"
+                placeholder="今の総走行距離"
                 className="app-input mt-0 pr-10"
               />
             )}
@@ -248,14 +247,14 @@ export function HomeOdometerCard({
         </div>
         {byDistance && calculatedKm != null && (
           <p className="mt-1.5 text-sm" aria-live="polite">
-            記録されるメーター値{" "}
+            記録される総走行距離{" "}
             <span className="font-bold tabular-nums">{km(calculatedKm)} km</span>
           </p>
         )}
         <p className="mt-1.5 text-xs app-text-subtle">
           {byDistance && summary.sinceLastFuel
-            ? `${monthDayFormat.format(summary.sinceLastFuel.date)}の給油時 ${km(baseOdometer)} km に足して、今日の日付で記録します`
-            : "今日の日付で記録します（別の日付は履歴から入れられます）"}
+            ? `${monthDayFormat.format(summary.sinceLastFuel.date)}の給油時（${km(baseOdometer)} km）に足して、今日の日付で記録します`
+            : "今日の日付で記録します"}
         </p>
         {baseOdometer == null && (
           <p className="mt-1 text-xs app-text-subtle">

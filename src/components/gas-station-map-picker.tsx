@@ -1314,7 +1314,7 @@ export function GasStationMapPicker({
 
       {mapReady && !isMapExpanded && (
         <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-          地図中央の + が検索・登録の中心です。マークのない場所も「地図の中心を店舗として登録」で選べます。
+          地図中央の + の位置が、検索と登録の中心です。
         </p>
       )}
 

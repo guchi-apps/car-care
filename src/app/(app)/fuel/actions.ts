@@ -145,7 +145,7 @@ function parseOptionalOdometer(value: FormDataEntryValue | null) {
 
   if (Number.isNaN(parsed) || parsed <= 0 || parsed > MAX_ODOMETER) {
     return {
-      error: `オドメーターは1〜${MAX_ODOMETER.toLocaleString("ja-JP")}の整数で入力してください`,
+      error: `総走行距離は1〜${MAX_ODOMETER.toLocaleString("ja-JP")}の整数で入力してください`,
     } as const;
   }
 

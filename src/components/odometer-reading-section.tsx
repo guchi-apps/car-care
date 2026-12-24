@@ -90,7 +90,7 @@ export function OdometerReadingSection({
         </div>
         <div className="min-w-[10rem] flex-1">
           <label htmlFor="odometer-reading-value" className="app-label">
-            メーター値（km）
+            総走行距離（km）
           </label>
           <input
             id="odometer-reading-value"
@@ -120,7 +120,7 @@ export function OdometerReadingSection({
           <thead>
             <tr className="border-b border-border text-xs app-text-muted">
               <th scope="col" className="py-2 text-left font-semibold">日付</th>
-              <th scope="col" className="py-2 text-right font-semibold">走行距離</th>
+              <th scope="col" className="py-2 text-right font-semibold">総走行距離</th>
               <th scope="col" className="py-2 text-right font-semibold">前回から</th>
               <th scope="col" className="py-2">
                 <span className="sr-only">操作</span>
@@ -160,7 +160,7 @@ export function OdometerReadingSection({
       )}
 
       <p className="text-xs app-text-subtle">
-        給油・メンテナンスで入れた走行距離も「今の走行距離」の計算に使います（この一覧には出しません）。
+        給油・メンテナンスで入力した総走行距離は、この一覧に出ません。
       </p>
     </section>
   );

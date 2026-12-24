@@ -113,10 +113,10 @@ function KakeiboResultRow({
         className="mt-4 rounded-lg border border-lime-200 bg-lime-50 px-3 py-2.5 text-sm dark:border-lime-800 dark:bg-lime-950/40"
       >
         <p className="font-medium text-slate-900 dark:text-slate-100">
-          ✓ アセットマネージャーへ送信しました
+          ✓ Asset Managerへ送信しました
         </p>
         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-          家計簿への登録はアセットマネージャー側で進みます（内訳の確認が必要な場合があります）。
+          内訳の確認が必要な場合があります。
         </p>
       </div>
     );
@@ -133,7 +133,7 @@ function KakeiboResultRow({
             aria-hidden="true"
             className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent motion-reduce:animate-none"
           />
-          アセットマネージャーへ送信しています
+          Asset Managerへ送信しています
         </p>
         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
           自動で更新されます。このまま閉じても送信は続きます。
@@ -165,12 +165,12 @@ function KakeiboResultRow({
         <p className="font-medium text-slate-900 dark:text-slate-100">
           {result.status === "queued"
             ? "送信に時間がかかっています"
-            : "アセットマネージャーで確認待ちです"}
+            : "Asset Managerで確認待ちです"}
         </p>
         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
           {result.status === "queued"
             ? "まだ完了していません。もう少し待つか、状況を確認してください。"
-            : "アセットマネージャーで内訳を確認すると登録されます。"}
+            : "Asset Managerで内訳を確認すると登録されます。"}
           {result.message ? `（${result.message}）` : ""}
         </p>
         {result.status === "queued" && (
@@ -200,7 +200,7 @@ function KakeiboResultRow({
   return (
     <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm dark:border-red-800 dark:bg-red-950/50">
       <p className="font-medium text-slate-900 dark:text-slate-100">
-        アセットマネージャーへ送信できませんでした
+        Asset Managerへ送信できませんでした
       </p>
       <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
         給油記録は保存されています。
@@ -253,7 +253,7 @@ export function FuelLogConfirmPanel({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">オドメーター</dt>
+            <dt className="text-xs text-slate-500">総走行距離</dt>
             <dd className="font-medium text-slate-900 dark:text-slate-100">
               {summary.odometer != null
                 ? `${summary.odometer.toLocaleString("ja-JP")} km`

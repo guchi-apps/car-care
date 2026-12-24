@@ -146,12 +146,10 @@ export default async function MaintenancePage() {
               />
             )}
 
-            <p className="text-sm text-slate-500">
-              カテゴリの追加・編集・交換間隔の設定は
+            <p className="text-sm">
               <Link href="/settings" className="font-medium text-violet-700 hover:underline dark:text-violet-300">
-                設定画面
+                カテゴリと交換間隔を設定
               </Link>
-              から行えます。
             </p>
           </>
         )}

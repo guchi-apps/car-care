@@ -93,15 +93,15 @@ async function readBody(response: Response): Promise<Record<string, unknown>> {
 function describeFailure(reason: KakeiboImportFailureReason): string {
   switch (reason) {
     case "notConfigured":
-      return "家計簿アプリの送信先が設定されていません";
+      return "Asset Managerの送信先が設定されていません";
     case "unauthorized":
-      return "家計簿アプリに拒否されました（シークレットを確認してください）";
+      return "Asset Managerに拒否されました（接続の設定を確認してください）";
     case "invalid":
-      return "家計簿アプリが内容を受け付けませんでした";
+      return "Asset Managerが内容を受け付けませんでした";
     case "unreachable":
-      return "家計簿アプリへ接続できませんでした";
+      return "Asset Managerへ接続できませんでした";
     case "failed":
-      return "家計簿アプリでエラーが発生しました";
+      return "Asset Managerでエラーが発生しました";
   }
 }
 

@@ -280,7 +280,7 @@ export function MaintenanceList({
           >
             メンテナンスを記録する
           </Link>
-          から最初の整備を登録してください
+          から最初のメンテナンスを登録してください
         </p>
       </section>
     );
@@ -290,7 +290,7 @@ export function MaintenanceList({
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="app-section-title">
-          整備履歴（
+          メンテナンス履歴（
           {selectedCategoryId
             ? `${filteredLogs.length}件 / 全${maintenanceLogs.length}件`
             : `${maintenanceLogs.length}件`}
@@ -318,11 +318,6 @@ export function MaintenanceList({
 
       {filterCategories.length > 1 && (
         <div className="space-y-2">
-          <p className="text-xs text-slate-500">
-            {selectedCategoryId
-              ? "同じカテゴリをもう一度タップするとすべて表示に戻ります"
-              : "カテゴリをタップすると、その整備記録だけを表示します"}
-          </p>
           <ul className="flex flex-wrap gap-2">
             {filterCategories.map((category) => {
               const isSelected = selectedCategoryId === category.id;
@@ -413,7 +408,7 @@ export function MaintenanceList({
 
       {filteredLogs.length === 0 ? (
         <p className="app-card-muted border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-600">
-          このカテゴリの整備記録はありません
+          このカテゴリのメンテナンス記録はありません
         </p>
       ) : (
         <div className="app-card overflow-hidden p-0">

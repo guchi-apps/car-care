@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { FuelReceiptInput } from "@/components/fuel-receipt-input";
@@ -426,7 +425,7 @@ export function FuelFormFields({
         <div>
           <div className="flex items-center justify-between gap-2">
             <label htmlFor={`${idPrefix}-odometer`} className={labelClassName}>
-              オドメーター（km）
+              総走行距離（km）
             </label>
             <button
               type="button"
@@ -436,7 +435,7 @@ export function FuelFormFields({
                   ? "bg-accent/10 text-accent-text dark:bg-accent/20"
                   : "text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
               }`}
-              aria-label={odometerEditing ? "オドメーター編集を終了" : "オドメーターを編集"}
+              aria-label={odometerEditing ? "総走行距離の編集を終了" : "総走行距離を編集"}
               aria-pressed={odometerEditing}
             >
               <PencilIcon />
@@ -464,7 +463,7 @@ export function FuelFormFields({
                 {odometerManuallySet && !odometerEditing && "（手動設定）"}
               </>
             ) : (
-              "前回のオドメーターが未登録のため、編集ボタンから手動入力してください"
+              "前回の記録がないため、「編集」を押して入力してください"
             )}
           </p>
         </div>
@@ -566,11 +565,11 @@ export function FuelFormFields({
             </span>
           </p>
         ) : (
-          <p className="text-xs text-slate-500">
-            {isFull
-              ? "距離と給油量を入力すると燃費を自動計算します"
-              : "今回の分は、次の満タン給油の燃費にまとめて計算します"}
-          </p>
+          !isFull && (
+            <p className="text-xs text-slate-500">
+              今回の分は、次の満タン給油の燃費にまとめて計算します
+            </p>
+          )
         )}
       </div>
 
@@ -579,13 +578,6 @@ export function FuelFormFields({
           <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
             スタンド情報 <span className="text-red-500">*</span>
           </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            登録済み店舗から選ぶか、「地図から選択」で店舗を指定してください。ブランドは
-            <Link href="/settings" className="font-medium text-accent-text hover:underline">
-              設定
-            </Link>
-            で管理できます。
-          </p>
         </div>
 
         <RegisteredGasStationPicker
@@ -706,9 +698,6 @@ export function FuelFormFields({
               }
               className={inputClass("storeName")}
             />
-          <p className="mt-1 text-xs text-slate-500">
-            登録名: {registrationName || "（ブランドと店舗名を入力）"}
-          </p>
           {mapStationName && (
               <p className="mt-1 text-xs text-slate-500">
                 地図上の名称: {mapStationName}

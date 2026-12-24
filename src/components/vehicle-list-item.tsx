@@ -11,21 +11,19 @@ type VehicleListItemProps = {
   vehicle: VehicleRecord;
 };
 
-function getPreviewText(vehicle: VehicleRecord): string | null {
-  const parts = [
+function getPreviewItems(vehicle: VehicleRecord): string[] {
+  return [
     vehicle.fuelType ? formatFuelType(vehicle.fuelType) : null,
     vehicle.inspectionExpiry
       ? `車検 ${formatDateJa(vehicle.inspectionExpiry)}`
       : null,
     vehicle.licensePlate,
-  ].filter(Boolean);
-
-  return parts.length > 0 ? parts.join(" · ") : null;
+  ].filter((item): item is string => Boolean(item));
 }
 
 export function VehicleListItem({ vehicle }: VehicleListItemProps) {
   const subtitle = getVehicleSubtitle(vehicle);
-  const preview = getPreviewText(vehicle);
+  const preview = getPreviewItems(vehicle);
 
   return (
     <Link
@@ -47,8 +45,12 @@ export function VehicleListItem({ vehicle }: VehicleListItemProps) {
           {subtitle && (
             <p className="mt-1 truncate text-sm app-text-subtle">{subtitle}</p>
           )}
-          {preview && (
-            <p className="mt-1 truncate text-xs app-text-subtle">{preview}</p>
+          {preview.length > 0 && (
+            <p className="mt-1 flex flex-wrap gap-x-3 text-xs app-text-subtle">
+              {preview.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </p>
           )}
         </div>
         <span

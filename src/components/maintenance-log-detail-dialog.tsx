@@ -62,7 +62,7 @@ function MaintenanceEditForm({
 
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={pending} className="app-btn-primary">
-          {pending ? "保存中..." : "保存"}
+          {pending ? "保存中..." : "変更を保存"}
         </button>
         <button type="button" onClick={onCancel} className="app-btn-secondary">
           キャンセル
@@ -72,7 +72,7 @@ function MaintenanceEditForm({
   );
 }
 
-/** 整備履歴の行をタップして開く詳細。編集・削除もここで行う。 */
+/** メンテナンス履歴の行をタップして開く詳細。編集・削除もここで行う。 */
 export function MaintenanceLogDetailDialog({
   maintenanceLog,
   categories,
@@ -176,16 +176,19 @@ export function MaintenanceLogDetailDialog({
           />
         ) : (
           <>
-            <p className="app-text-muted mt-3 text-sm">
-              {maintenanceLog.categoryName} ·{" "}
-              {formatOdometer(maintenanceLog.odometer)} ·{" "}
-              {formatCurrency(maintenanceLog.cost)}
-            </p>
-            {tireChangeLabel && (
-              <p className="app-text-muted mt-2 text-sm">
-                タイヤ: {tireChangeLabel}
-              </p>
-            )}
+            <dl className="mt-4 grid grid-cols-2 gap-2">
+              {[
+                ["カテゴリ", maintenanceLog.categoryName],
+                ["総走行距離", formatOdometer(maintenanceLog.odometer)],
+                ["費用", formatCurrency(maintenanceLog.cost)],
+                ...(tireChangeLabel ? [["タイヤ", tireChangeLabel]] : []),
+              ].map(([label, value]) => (
+                <div key={label} className="app-detail-cell">
+                  <dt className="app-text-subtle text-xs">{label}</dt>
+                  <dd className="text-sm font-medium break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
             {maintenanceLog.notes && (
               <p className="app-text-muted mt-2 whitespace-pre-wrap text-sm">
                 {maintenanceLog.notes}
