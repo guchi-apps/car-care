@@ -245,6 +245,17 @@ function parseOptionalGasStationOsmId(value: FormDataEntryValue | null) {
   return { value: text } as const;
 }
 
+/** 「地図の中心を店舗として登録」した位置。それ以外の選び方では欄が無い（#482）。 */
+function parseGasStationLocation(formData: FormData) {
+  const latitude = String(formData.get("gasStationLatitude") ?? "").trim();
+  const longitude = String(formData.get("gasStationLongitude") ?? "").trim();
+
+  return {
+    latitude: latitude ? Number(latitude) : null,
+    longitude: longitude ? Number(longitude) : null,
+  };
+}
+
 function parseGasStationBrandFromForm(
   formData: FormData,
   brandNames: string[],
@@ -406,6 +417,7 @@ export async function createFuelLogAction(
         registeredName: parsed.data.gasStationName,
         brand: parsed.data.gasStationBrands,
         osmId: parsed.data.gasStationOsmId,
+        ...parseGasStationLocation(formData),
       });
     } catch (error) {
       console.error("[fuel] 登録店舗の更新に失敗:", error);
@@ -484,6 +496,7 @@ export async function updateFuelLogAction(
         registeredName: parsed.data.gasStationName,
         brand: parsed.data.gasStationBrands,
         osmId: parsed.data.gasStationOsmId,
+        ...parseGasStationLocation(formData),
       });
     } catch (error) {
       console.error("[fuel] 登録店舗の更新に失敗:", error);

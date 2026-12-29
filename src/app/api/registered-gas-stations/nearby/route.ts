@@ -103,6 +103,8 @@ export async function GET(request: Request) {
       if (pointLat == null || pointLon == null) {
         return {
           ...base,
+          latitude: null,
+          longitude: null,
           distanceMeters: null,
           distanceLabel: null,
           isNearby: false,
@@ -139,6 +141,8 @@ export async function GET(request: Request) {
 
       return {
         ...base,
+        latitude: pointLat,
+        longitude: pointLon,
         distanceMeters,
         distanceLabel: formatDistanceMeters(distanceMeters),
         isNearby: distanceMeters <= 100,

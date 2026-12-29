@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { FuelReceiptInput } from "@/components/fuel-receipt-input";
 import { GasStationMapPicker } from "@/components/gas-station-map-picker";
@@ -178,11 +178,47 @@ export function FuelFormFields({
   );
   const [mapStationName, setMapStationName] = useState("");
   const [isFull, setIsFull] = useState(fuelLog?.isFull ?? true);
-  const [showMapPicker, setShowMapPicker] = useState(false);
+  /** 地図で選んだ位置。isCenter は「地図の中心を店舗として登録」で、保存時に送る */
+  const [picked, setPicked] = useState<{
+    lat: number;
+    lon: number;
+    isCenter: boolean;
+  } | null>(null);
+  const [selectionNonce, setSelectionNonce] = useState(0);
+  const [resolvedStations, setResolvedStations] = useState<KnownGasStation[]>([]);
   const [receiptFields, setReceiptFields] = useState<ReadonlySet<ReceiptField>>(
     () => new Set(),
   );
   const visiblePickerStations = pickerGasStations ?? knownGasStations;
+
+  // 距離の取得で初めて位置が分かった店舗があるので、重ねてから地図へ渡す
+  const handleStationsResolved = useCallback((stations: KnownGasStation[]) => {
+    setResolvedStations(stations);
+  }, []);
+  const withResolvedPosition = useCallback(
+    (station: KnownGasStation): KnownGasStation => {
+      if (station.latitude != null && station.longitude != null) {
+        return station;
+      }
+
+      const resolved = resolvedStations.find(
+        (candidate) => candidate.id === station.id,
+      );
+
+      return resolved
+        ? {
+            ...station,
+            latitude: resolved.latitude,
+            longitude: resolved.longitude,
+          }
+        : station;
+    },
+    [resolvedStations],
+  );
+  const pinnedStations = useMemo(
+    () => visiblePickerStations.map(withResolvedPosition),
+    [visiblePickerStations, withResolvedPosition],
+  );
 
   const effectiveBrand =
     brandSelect === OTHER_GAS_STATION_BRAND_NAME
@@ -192,6 +228,29 @@ export function FuelFormFields({
     effectiveBrand,
     storeName,
   );
+  const selectedKnown =
+    selectedStationKey == null
+      ? undefined
+      : knownGasStations.find(
+          (station) =>
+            getStationSelectionKey(station) === selectedStationKey ||
+            (selectedStationId != null && station.osmId === selectedStationId),
+        );
+  const selectedPosition = selectedKnown
+    ? withResolvedPosition(selectedKnown)
+    : undefined;
+  const focusStation =
+    selectedStationKey == null
+      ? null
+      : {
+          nonce: selectionNonce,
+          label: selectedKnown?.registeredName ?? registrationName,
+          osmId: selectedStationId,
+          lat: picked?.lat ?? selectedPosition?.latitude ?? null,
+          lon: picked?.lon ?? selectedPosition?.longitude ?? null,
+        };
+  const centerLocation =
+    selectedStationKey != null && picked?.isCenter ? picked : null;
   const autoTotalCost = calculateTotalCost(fuelAmount, pricePerLiter);
   const totalCost = totalCostEdited ? manualTotalCost : autoTotalCost;
   const autoOdometer = calculateOdometerFromDistance(distanceKm, previousOdometer);
@@ -274,7 +333,6 @@ export function FuelFormFields({
 
     if (station?.kind === "registered") {
       handleSelectRegisteredStation(station.station);
-      setShowMapPicker(false);
       filled.add("brand");
       filled.add("storeName");
     } else if (station) {
@@ -284,7 +342,7 @@ export function FuelFormFields({
       setSelectedStationId(null);
       setSelectedStationKey(null);
       setMapStationName("");
-      setShowMapPicker(false);
+      setPicked(null);
 
       if (station.brand) {
         setBrandSelect(station.brand.select);
@@ -305,6 +363,7 @@ export function FuelFormFields({
       setSelectedStationId(null);
       setSelectedStationKey(null);
       setMapStationName("");
+      setPicked(null);
       if (staleBrand) {
         setBrandSelect("");
         setCustomBrand("");
@@ -348,7 +407,15 @@ export function FuelFormFields({
     customBrand: string;
     storeName: string;
     registrationName: string;
+    lat?: number;
+    lon?: number;
   }) {
+    setPicked(
+      station.lat != null && station.lon != null
+        ? { lat: station.lat, lon: station.lon, isCenter: !station.id }
+        : null,
+    );
+    setSelectionNonce((current) => current + 1);
     setSelectedStationId(station.id || null);
     setSelectedStationKey(station.id || station.registrationName);
     setMapStationName(station.mapName);
@@ -363,6 +430,8 @@ export function FuelFormFields({
     setSelectedStationId(selection.id || null);
     setSelectedStationKey(getStationSelectionKey(station));
     setMapStationName("");
+    setPicked(null);
+    setSelectionNonce((current) => current + 1);
     setBrandSelect(selection.brandSelect);
     setCustomBrand(selection.customBrand);
     setStoreName(selection.storeName);
@@ -580,44 +649,23 @@ export function FuelFormFields({
           </h3>
         </div>
 
-        <RegisteredGasStationPicker
-          knownStations={visiblePickerStations}
+        <GasStationMapPicker
+          selectedStationId={selectedStationId}
           selectedStationKey={selectedStationKey}
-          onSelectStation={handleSelectRegisteredStation}
-        />
-
-        {!showMapPicker ? (
-          <button
-            type="button"
-            onClick={() => setShowMapPicker(true)}
-            className="app-btn-secondary w-full text-sm"
-          >
-            地図から選択
-          </button>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                地図からスタンドを選択
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowMapPicker(false)}
-                className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-              >
-                閉じる
-              </button>
-            </div>
-            <GasStationMapPicker
-              enabled={showMapPicker}
-              selectedStationId={selectedStationId}
-              selectedStationKey={selectedStationKey}
-              gasStationBrands={gasStationBrands}
-              knownStations={knownGasStations}
-              onSelectStation={handleSelectStation}
-            />
-          </div>
-        )}
+          gasStationBrands={gasStationBrands}
+          knownStations={knownGasStations}
+          onSelectStation={handleSelectStation}
+          focusStation={focusStation}
+          pinnedStations={pinnedStations}
+          onSelectPinnedStation={handleSelectRegisteredStation}
+        >
+          <RegisteredGasStationPicker
+            knownStations={visiblePickerStations}
+            selectedStationKey={selectedStationKey}
+            onSelectStation={handleSelectRegisteredStation}
+            onStationsResolved={handleStationsResolved}
+          />
+        </GasStationMapPicker>
 
         <input
           type="hidden"
@@ -625,6 +673,20 @@ export function FuelFormFields({
           value={selectedStationId ?? ""}
         />
         <input type="hidden" name="gasStationName" value={registrationName} />
+        {centerLocation && (
+          <>
+            <input
+              type="hidden"
+              name="gasStationLatitude"
+              value={centerLocation.lat}
+            />
+            <input
+              type="hidden"
+              name="gasStationLongitude"
+              value={centerLocation.lon}
+            />
+          </>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-4">
