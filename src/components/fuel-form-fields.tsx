@@ -249,8 +249,15 @@ export function FuelFormFields({
           lat: picked?.lat ?? selectedPosition?.latitude ?? null,
           lon: picked?.lon ?? selectedPosition?.longitude ?? null,
         };
+  // 中心を指したあと店舗名を別の登録店舗の名前へ直した場合は送らない（その店舗へ位置が付くため）
   const centerLocation =
-    selectedStationKey != null && picked?.isCenter ? picked : null;
+    selectedStationKey != null &&
+    picked?.isCenter &&
+    !knownGasStations.some(
+      (station) => station.registeredName === registrationName,
+    )
+      ? picked
+      : null;
   const autoTotalCost = calculateTotalCost(fuelAmount, pricePerLiter);
   const totalCost = totalCostEdited ? manualTotalCost : autoTotalCost;
   const autoOdometer = calculateOdometerFromDistance(distanceKm, previousOdometer);
