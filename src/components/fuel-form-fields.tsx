@@ -17,6 +17,7 @@ import {
   buildSelectionFromKnownStation,
   composeGasStationRegistrationName,
   extractStoreNamePart,
+  findPinStation,
   getStationSelectionKey,
   resolveBrandFormState,
   type KnownGasStation,
@@ -236,15 +237,23 @@ export function FuelFormFields({
             getStationSelectionKey(station) === selectedStationKey ||
             (selectedStationId != null && station.osmId === selectedStationId),
         );
-  const selectedPosition = selectedKnown
-    ? withResolvedPosition(selectedKnown)
+  const pinStation = findPinStation(
+    selectedKnown,
+    selectedStationId,
+    registrationName,
+    knownGasStations,
+    gasStationBrands,
+  );
+  const selectedPosition = pinStation
+    ? withResolvedPosition(pinStation)
     : undefined;
   const focusStation =
     selectedStationKey == null
       ? null
       : {
           nonce: selectionNonce,
-          label: selectedKnown?.registeredName ?? registrationName,
+          // 保存する名前を出す。空なら地図側が「選択中の店舗」にする
+          label: registrationName,
           osmId: selectedStationId,
           lat: picked?.lat ?? selectedPosition?.latitude ?? null,
           lon: picked?.lon ?? selectedPosition?.longitude ?? null,
