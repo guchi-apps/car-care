@@ -15,6 +15,8 @@ type RegisteredGasStationPickerProps = {
   knownStations: KnownGasStation[];
   selectedStationKey: string | null;
   onSelectStation: (station: KnownGasStation) => void;
+  /** 距離の取得で分かった位置を地図へ渡すため、取得結果を親へ返す */
+  onStationsResolved?: (stations: KnownGasStation[]) => void;
 };
 
 type SortMode = "loading" | "distance" | "displayOrder";
@@ -71,6 +73,7 @@ export function RegisteredGasStationPicker({
   knownStations,
   selectedStationKey,
   onSelectStation,
+  onStationsResolved,
 }: RegisteredGasStationPickerProps) {
   const [stations, setStations] = useState<RegisteredGasStationWithDistance[]>(
     () => sortByDisplayOrder(knownStations),
@@ -106,6 +109,8 @@ export function RegisteredGasStationPicker({
           if (cancelled) {
             return;
           }
+
+          onStationsResolved?.(sortedStations);
 
           const hasDistance = sortedStations.some(
             (station) => station.distanceMeters != null,
@@ -154,7 +159,7 @@ export function RegisteredGasStationPicker({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [knownStations, stationSignature]);
+  }, [knownStations, stationSignature, onStationsResolved]);
 
   if (knownStations.length === 0) {
     return null;

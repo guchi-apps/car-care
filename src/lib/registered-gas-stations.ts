@@ -66,6 +66,8 @@ function toKnownGasStation(station: RegisteredGasStationRecord): KnownGasStation
     registeredName: station.registeredName,
     brand: station.brand,
     displayOrder: station.displayOrder,
+    latitude: station.latitude,
+    longitude: station.longitude,
   };
 }
 
@@ -231,11 +233,18 @@ export async function upsertRegisteredGasStationFromFuelLog(
     registeredName: string;
     brand: string;
     osmId?: string | null;
+    /** 給油入力で「地図の中心を店舗として登録」した位置（#482） */
+    latitude?: number | null;
+    longitude?: number | null;
   },
 ) {
   const registeredName = input.registeredName.trim();
   const brand = input.brand.trim();
   const osmId = input.osmId ?? null;
+  // 地図IDがある店舗の位置は地図IDから引くので、手で指した位置は持たせない
+  const location = osmId
+    ? null
+    : parseManualLocation(input.latitude, input.longitude);
 
   if (!registeredName || !brand) {
     return;
@@ -261,6 +270,13 @@ export async function upsertRegisteredGasStationFromFuelLog(
         // 既存行にosmIdが無く、今回osmId付きで記録されたときだけ埋める。
         // 既存のosmIdを別の値で上書きすることはしない。
         ...(osmId && !existing.osmId ? { osmId } : {}),
+        // 位置も同じで、まだ持っていない行だけに書き、登録済みの位置は上書きしない
+        ...(location &&
+        !existing.osmId &&
+        existing.latitude == null &&
+        existing.longitude == null
+          ? location
+          : {}),
       },
     });
     return;
@@ -272,6 +288,7 @@ export async function upsertRegisteredGasStationFromFuelLog(
       osmId,
       registeredName,
       brand,
+      ...(location ?? {}),
       displayOrder: await getNextDisplayOrder(userId),
     },
   });

@@ -42,7 +42,28 @@ type GasStationMapPickerProps = {
     lat?: number;
     lon?: number;
   }) => void;
+  /**
+   * 渡すと「選んだ店舗を示す」表示になる（給油入力。#482）。地図を低くし、選択中の店舗を
+   * 中心に保って店舗名を出す。null は未選択。省略した画面（登録店舗の管理）は従来どおり。
+   */
+  focusStation?: MapFocusStation | null;
+  /** 検索結果に無くても地図に出す登録済み店舗 */
+  pinnedStations?: KnownGasStation[];
+  onSelectPinnedStation?: (station: KnownGasStation) => void;
+  /** 地図のすぐ下に差し込む内容 */
+  children?: React.ReactNode;
 };
+
+export type MapFocusStation = {
+  /** 選び直すたびに変える。同じ店舗を選び直しても地図を戻すため */
+  nonce: number;
+  label: string;
+  osmId: string | null;
+  lat: number | null;
+  lon: number | null;
+};
+
+const FOCUS_ZOOM = 16;
 
 type MapCenter = {
   lat: number;
@@ -295,7 +316,12 @@ export function GasStationMapPicker({
   initialFocusView = null,
   initialFocusLabel = null,
   onSelectStation,
+  focusStation,
+  pinnedStations,
+  onSelectPinnedStation,
+  children,
 }: GasStationMapPickerProps) {
+  const showsFocus = focusStation !== undefined;
   const knownMaps = useMemo(
     () => buildKnownStationMap(knownStations),
     [knownStations],
@@ -344,6 +370,77 @@ export function GasStationMapPicker({
   const lastMapViewRef = useRef<{ lat: number; lng: number; zoom: number } | null>(
     null,
   );
+
+  // 親の再描画でマーカーが作り直されないよう、コールバックは ref で持つ
+  const onSelectStationRef = useRef(onSelectStation);
+  const onSelectPinnedStationRef = useRef(onSelectPinnedStation);
+  useLayoutEffect(() => {
+    onSelectStationRef.current = onSelectStation;
+    onSelectPinnedStationRef.current = onSelectPinnedStation;
+  }, [onSelectStation, onSelectPinnedStation]);
+
+  const focusMarkerRef = useRef<LeafletMarker | null>(null);
+  const pinnedMarkersRef = useRef<LeafletMarker[]>([]);
+  const appliedFocusRef = useRef<string | null>(null);
+  /** true の間は、あとから届く検索結果で地図を動かさない */
+  const holdFocusRef = useRef(false);
+  /** 座標が無く地図IDだけある店舗を引いた結果。null は引けなかった */
+  const [lookedUp, setLookedUp] = useState<
+    Record<string, { lat: number; lon: number } | null>
+  >({});
+
+  const focusOsmIdToLookUp =
+    focusStation?.osmId &&
+    (focusStation.lat == null || focusStation.lon == null) &&
+    !(focusStation.osmId in lookedUp)
+      ? focusStation.osmId
+      : null;
+
+  useEffect(() => {
+    if (!focusOsmIdToLookUp) {
+      return;
+    }
+
+    let cancelled = false;
+    const finish = (station: GasStation | null) => {
+      if (!cancelled) {
+        setLookedUp((current) => ({
+          ...current,
+          [focusOsmIdToLookUp]: station
+            ? { lat: station.lat, lon: station.lon }
+            : null,
+        }));
+      }
+    };
+
+    void fetchStationByOsmId(focusOsmIdToLookUp)
+      .then(finish)
+      .catch(() => finish(null));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [focusOsmIdToLookUp]);
+
+  const focusPoint =
+    focusStation?.lat != null && focusStation.lon != null
+      ? { lat: focusStation.lat, lon: focusStation.lon }
+      : focusStation?.osmId
+        ? lookedUp[focusStation.osmId]
+        : null;
+  const focusLat = focusPoint?.lat;
+  const focusLon = focusPoint?.lon;
+  const focusLabel = focusStation?.label;
+  const focusNonce = focusStation?.nonce;
+  const focusMissingMessage = !focusStation
+    ? null
+    : focusPoint
+      ? null
+      : !focusStation.osmId
+        ? "この店舗は地図上の位置が登録されていません"
+        : focusStation.osmId in lookedUp
+          ? "この店舗の位置を取得できませんでした"
+          : null;
 
   const applyPendingMapView = useCallback(() => {
     const map = mapRef.current;
@@ -966,6 +1063,84 @@ export function GasStationMapPicker({
     const map = mapRef.current;
     const L = leafletRef.current;
 
+    if (!map || !L || !mapReady) {
+      return;
+    }
+
+    if (focusLat == null || focusLon == null) {
+      holdFocusRef.current = false;
+      return;
+    }
+
+    const marker = L.marker([focusLat, focusLon], {
+      icon: L.divIcon(createGasStationIcon("selected")),
+      zIndexOffset: 1400,
+    })
+      .addTo(map)
+      .bindTooltip(escapeHtml(focusLabel || "選択中の店舗"), {
+        permanent: true,
+        direction: "top",
+        offset: [0, -18],
+        className: "!font-bold !text-slate-900",
+      });
+    focusMarkerRef.current = marker;
+
+    // 全画面の切り替えで作り直したときは、利用者が動かした表示位置を残す
+    const signature = `${focusNonce}:${focusLat}:${focusLon}`;
+
+    if (appliedFocusRef.current !== signature) {
+      appliedFocusRef.current = signature;
+      holdFocusRef.current = true;
+      map.setView([focusLat, focusLon], FOCUS_ZOOM, { animate: false });
+    }
+
+    return () => {
+      marker.remove();
+      focusMarkerRef.current = null;
+    };
+  }, [focusLat, focusLon, focusLabel, focusNonce, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+
+    if (!map || !L || !mapReady || !pinnedStations) {
+      return;
+    }
+
+    const searchedIds = new Set(stations.map((station) => toOsmId(station.id)));
+    const searchedNames = new Set(stations.map((station) => station.name));
+    const markers: LeafletMarker[] = [];
+
+    for (const station of pinnedStations) {
+      const isSearched =
+        (station.osmId != null && searchedIds.has(station.osmId)) ||
+        searchedNames.has(station.registeredName);
+
+      if (isSearched || station.latitude == null || station.longitude == null) {
+        continue;
+      }
+
+      const marker = L.marker([station.latitude, station.longitude], {
+        icon: L.divIcon(createGasStationIcon("known")),
+        title: station.registeredName,
+      }).addTo(map);
+      marker.on("click", () => onSelectPinnedStationRef.current?.(station));
+      markers.push(marker);
+    }
+
+    pinnedMarkersRef.current = markers;
+
+    return () => {
+      markers.forEach((marker) => marker.remove());
+      pinnedMarkersRef.current = [];
+    };
+  }, [pinnedStations, stations, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+
     if (!map || !L || !mapCenter || !mapReady) {
       return;
     }
@@ -981,16 +1156,21 @@ export function GasStationMapPicker({
         icon: L.divIcon(
           createGasStationIcon(getGasStationIconVariant(isSelected, info.isKnown)),
         ),
-      })
-        .addTo(map)
-        .bindPopup(buildStationPopupHtml(info, station, isSelected), { maxWidth: 240 });
+      }).addTo(map);
+
+      // 店舗名を常に出す表示では、吹き出しと重なるので付けない
+      if (!showsFocus) {
+        marker.bindPopup(buildStationPopupHtml(info, station, isSelected), {
+          maxWidth: 240,
+        });
+      }
 
       marker.on("click", () => {
         const selected = getStationDisplayInfo(station, knownMaps, gasStationBrands);
         marker.setPopupContent(buildStationPopupHtml(selected, station, true));
         marker.openPopup();
         setRegisteredCenterPin(null);
-        onSelectStation({
+        onSelectStationRef.current({
           id: toOsmId(station.id),
           mapName: selected.mapName,
           brandSelect: selected.brandSelect,
@@ -1005,7 +1185,13 @@ export function GasStationMapPicker({
       stationMarkersRef.current.set(toOsmId(station.id), marker);
     }
 
-    if (shouldFitBoundsRef.current) {
+    // 選んだ店舗を中心にしている間の検索結果は、全体表示の調整を使ったことにする。
+    // 残しておくと、位置の無い店舗を選び直したときに現在地へ戻ってしまう
+    if (holdFocusRef.current && stations.length > 0) {
+      shouldFitBoundsRef.current = false;
+    }
+
+    if (shouldFitBoundsRef.current && !holdFocusRef.current) {
       const centerLatLng = L.latLng(mapCenter.lat, mapCenter.lon);
 
       if (stations.length === 0) {
@@ -1052,7 +1238,7 @@ export function GasStationMapPicker({
   }, [
     stations,
     selectedStationId,
-    onSelectStation,
+    showsFocus,
     mapCenter,
     knownMaps,
     gasStationBrands,
@@ -1102,7 +1288,9 @@ export function GasStationMapPicker({
       lon: station.lon,
     });
 
-    mapRef.current?.setView([station.lat, station.lon], 15, { animate: true });
+    if (!showsFocus) {
+      mapRef.current?.setView([station.lat, station.lon], 15, { animate: true });
+    }
   }
 
   function getMapCenterCoordinates() {
@@ -1129,6 +1317,7 @@ export function GasStationMapPicker({
 
     const requestToken = activeRequestRef.current + 1;
     activeRequestRef.current = requestToken;
+    holdFocusRef.current = false;
 
     setIsSearchingAtMapCenter(true);
     setPhase("loading");
@@ -1185,17 +1374,21 @@ export function GasStationMapPicker({
         lon: coordinates.lon,
       });
 
-      setRegisteredCenterPin({
-        lat: coordinates.lat,
-        lon: coordinates.lon,
-        label: selection.registrationName || mapName,
-      });
+      // 店舗名を出す表示では、選択中のピンがこの位置に立つ
+      if (!showsFocus) {
+        setRegisteredCenterPin({
+          lat: coordinates.lat,
+          lon: coordinates.lon,
+          label: selection.registrationName || mapName,
+        });
+      }
     } finally {
       setIsRegisteringCenter(false);
     }
   }
 
   function handleRetry() {
+    holdFocusRef.current = false;
     loadNearbyStations();
   }
 
@@ -1233,7 +1426,7 @@ export function GasStationMapPicker({
           className={
             isMapExpanded
               ? "relative isolate z-0 h-[calc(100dvh-53px)] w-full shrink-0"
-              : "relative isolate z-0 h-96 w-full"
+              : `relative isolate z-0 w-full ${showsFocus ? "h-64" : "h-96"}`
           }
         >
           <div
@@ -1312,6 +1505,14 @@ export function GasStationMapPicker({
         )}
       </div>
 
+      {focusMissingMessage && (
+        <p className="text-sm text-amber-800 dark:text-amber-200" role="status">
+          {focusMissingMessage}
+        </p>
+      )}
+
+      {children}
+
       {mapReady && !isMapExpanded && (
         <p className="text-center text-xs text-slate-500 dark:text-slate-400">
           地図中央の + の位置が、検索と登録の中心です。
@@ -1370,6 +1571,12 @@ export function GasStationMapPicker({
       {phase === "ready" && stations.length === 0 && (
         <p className="text-sm text-slate-500">
           半径3km以内にガソリンスタンドが見つかりませんでした。「地図の中心を店舗として登録」するか、ブランドと店舗名を直接入力してください。
+        </p>
+      )}
+
+      {showsFocus && stations.length > 0 && (
+        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+          地図周辺のスタンド
         </p>
       )}
 

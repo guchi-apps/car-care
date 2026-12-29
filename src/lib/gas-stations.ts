@@ -12,6 +12,8 @@ export type KnownGasStation = {
   registeredName: string;
   brand: string | null;
   displayOrder?: number;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type GasStation = {
