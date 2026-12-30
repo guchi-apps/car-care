@@ -2,7 +2,7 @@
 
 > **他 Agent 向け:** 本ファイルが仕様書（Discord通知機能追加版）に対する実装状況の正本です。  
 > 機能追加・デプロイ完了時は **必ず本ファイルを更新** してください。  
-> **最終更新:** 2026-12-29
+> **最終更新:** 2026-12-30
 
 ## ステータス凡例
 
@@ -80,6 +80,7 @@
 | Google ログイン | ✅ | Supabase Auth 経由（#27）。`/auth/signin` → Google → `/auth/callback` |
 | 許可外 Google アカウントの拒否 | ✅ | StatusHub の判定API（#237。旧 `ALLOWED_GOOGLE_EMAILS` は参照しない）。ログイン済みの利用者にも毎リクエスト（30 秒キャッシュ）で効く。拒否時は users を作らず、このアプリのセッションも破棄（#27）。破棄は `local` scope で他アプリのセッションは失効させない（#169） |
 | パスキー登録 → 2回目以降顔認証ログイン | 🚫 | Supabase Auth 移行に伴い廃止（#27） |
+| 共通ログイン（SSO） | ⚠️ | 実装済みで既定は無効（`SSO_ENABLED=1` で有効。#488）。実際の Google と実機では未確認。[`sso.md`](./sso.md) |
 | 未ログイン時の認証ガード | ✅ | `src/proxy.ts`（Next.js 16 で `middleware.ts` から改称） |
 | ログアウト | ✅ | `POST /auth/signout`。`signOutThisApp()` が `local` scope で呼ぶため、共有 Supabase を使う他アプリ・他端末のログインは維持される（#169） |
 
@@ -92,7 +93,7 @@
 | 給油レシートから入力 | ✅ | `src/lib/fuel-receipt/`, `fuel-receipt-input.tsx`, `POST /api/fuel/receipt`。新規入力で写真を Claude API に読ませ、日付・給油量・単価・合計金額・ブランド・店舗名を入れる（保存は手動・画像は残さない）。`ANTHROPIC_API_KEY` が無い環境ではボタンを出さない。iOSアプリはカメラの用途説明が入ったビルド（UA に `CarCareCamera`）だけ（#412） |
 | AI使用量API | ✅ | `src/lib/ai-usage/`, `GET /api/ai-usage`。Claude API の呼び出しごとの使用量を `ai_usage_logs` に記録し、機能×モデルごとの直近24時間・7日間の集計を返す（認証は共有トークン `OPS_API_TOKEN`）。status-hub の「アプリ別のAI利用」用（#424） |
 | ダッシュボード（サマリー、燃費/単価グラフ） | ✅ | `fuel-dashboard.tsx`, `FuelSummary`, `scrollable-trend-line-chart.tsx`, `fuel-price-trend-chart.tsx`, `fuel-efficiency-trend-chart.tsx`。サマリーは直近の燃費（平均との差）・直近の単価（前回との差）・総走行距離・前回の給油（経過日数）の4項目。燃費グラフに全期間の平均線。月別走行距離グラフは廃止（#315） |
-| 周辺ガソリンスタンド検索（Geolocation） | ✅ | `gas-station-map-picker.tsx`, `/api/gas-stations`（半径3km検索・近い順10件表示・中心地点の手動店舗登録・地図折りたたみ） |
+| 周辺ガソリンスタンド検索（Geolocation） | ✅ | `gas-station-map-picker.tsx`, `/api/gas-stations`（半径3km検索・近い順10件表示・中心地点の手動店舗登録・地図は常時表示） |
 | 登録済み店舗の現在地からの距離表示 | ✅ | `registered-gas-station-picker.tsx`, `/api/registered-gas-stations/nearby`（保存座標または OSM 座標から距離計算） |
 | 家計簿（Zaim）へ給油を支出として自動登録 | ✅ | `src/lib/kakeibo/`, `kakeibo-settings.tsx`。給油記録を Asset Manager の `POST /api/receipts/import` へ送り、Zaim への登録は Asset Manager 側（AIDE 経由の Zaim Web 版）が行う。履歴からの手動送信・二重送信防止つき（#26・#141） |
 
@@ -133,7 +134,7 @@
 | 要件 | 状態 | 備考 |
 |------|------|------|
 | コミットの author | ✅ | 現在は `Claude Code`。`Cursor AI` は初期の機能コミット、Initial commit は別作者 |
-| `develop` で開発 → `main` で安定版 | ✅ | 機能は Issue ごとの `issue-<番号>` ブランチ → `develop`。`develop` → `main` はバージョン bump PR（`release/vX.Y.Z`）を経て `release-main/vX.Y.Z` の PR で行う（`release-develop-to-main.yml`。`main` へのマージは人間が手動で行う）。issue-deck の画面からの新方式（候補作成 `release-rc/<番号>` → 公開準備 → 本番反映）にも caller が対応済み（#251） |
+| `develop` で開発 → `main` で安定版 | ✅ | 機能は Issue ごとの `issue-<番号>` ブランチ → `develop`。`develop` → `main` は issue-deck の画面の「公開する」で行う（リリースブランチ `release/<番号>` に `release-flow-version.yml` が版ファイル・更新履歴のコミットを積む）。旧 caller の `release-develop-to-main.yml` は廃止済み（#481） |
 | `main` マージ時 GitHub Actions デプロイ | ✅ | `deploy.yml`。稼働中 |
 | `main` マージ時 Git tag / GitHub Release | ✅ | `package.json` version から `v*` タグを自動作成し、デプロイ成功後に Release を作る。バージョンを据え置いたままの `main` 向け PR は `version-tag-check.yml` が落とす |
 | 本番プロセスのメモリ上限 | ✅ | `ecosystem.config.js` の `node_args` で old 領域（128MB）と新世代（`--max-semi-space-size=8`）を両方絞る。old だけだと新世代の広がりでヒープ確保量が上限に張り付き、フルGCが連発して RSS が増え続ける（#324） |
@@ -204,7 +205,7 @@ DB:       prisma/schema.prisma, src/lib/prisma.ts, src/lib/database-url.ts
 1Password（本番 DB 確認用）: .env.op.example, scripts/with-op-env.sh, scripts/with-op-prod-db.sh, scripts/prod-db-tunnel.sh
 PWA:      public/manifest.json, public/sw.js, src/components/app-bottom-nav.tsx, src/components/app-page.tsx
 iOS:      ios/（`ios/README.md`）, src/lib/native-app.ts, .github/workflows/ios-testflight*.yml
-DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deploy.yml, .github/workflows/release.yml, .github/workflows/release-develop-to-main.yml, .github/workflows/version-tag-check.yml, .github/secrets-manifest.tsv, scripts/sync-github-secrets.sh, scripts/construct-database-url.sh, scripts/vps-bootstrap.sh, scripts/reconcile-migrations-deploy.mjs
+DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deploy.yml, .github/workflows/release.yml, .github/workflows/release-flow-version.yml, .github/workflows/version-tag-check.yml, .github/secrets-manifest.tsv, scripts/sync-github-secrets.sh, scripts/construct-database-url.sh, scripts/vps-bootstrap.sh, scripts/reconcile-migrations-deploy.mjs
 進捗正本: docs/SPEC_PROGRESS.md  ← このファイル
 ```
 
@@ -237,6 +238,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-30 | 共通ログイン（SSO）へつなぐ実装を追加した。設定で有効にするまでは今のログインのまま（#488） |
 | 2026-12-29 | 給油入力のスタンド地図を常に表示し、登録済み店舗の一覧より上に置いた。選んだ店舗へ地図を移して店舗名を出し、登録済み店舗は検索範囲外でもピンで表示する（#341 の「選択済みでも現在地中心を保つ」は、位置が分かる店舗の選択中は店舗中心に変更）。「地図の中心を店舗として登録」した位置も給油の保存時に登録する（#482） |
 | 2026-12-24 | UIの基準に合わせ、装飾（左の色付き線・全大文字・グラデーション・点滅）と重複した説明文を整理し、区切り記号の羅列を行・列に分け、用語を「総走行距離」「Asset Manager」「メンテナンス」にそろえた（#473） |
 | 2026-12-23 | レシート読み取りのモデルを Claude Opus 5.6 にし、停止理由 `schema_enforcement_failed` の応答は結果を使わず失敗として扱うようにした（#471） |

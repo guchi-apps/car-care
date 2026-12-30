@@ -1,10 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isUserAllowed } from "@/lib/access/client";
-import { prisma } from "@/lib/prisma";
+import { completeLogin } from "@/lib/auth/complete-login";
 import { getRequestOrigin, safeNextPath } from "@/lib/request-origin";
 import { createClient } from "@/lib/supabase/server";
-import { signOutThisApp } from "@/lib/supabase/sign-out";
 
 export async function GET(request: NextRequest) {
   const origin = getRequestOrigin(request);
@@ -27,61 +25,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`);
   }
 
-  const { user } = data;
-  const email = user.email ?? null;
-
-  // 共有 Supabase プロジェクトを他アプリと共用しているため、Supabase でログインできることと
-  // Car Care を使ってよいことは別に判定する（StatusHub の共通アクセス設定）。許可外のアカウントは Car Care 側のユーザーを
-  // 作らず、このアプリのセッションも破棄する（他アプリのセッションは巻き込まない）。
-  if (!(await isUserAllowed(user))) {
-    await signOutThisApp(supabase);
+  if (!(await completeLogin(supabase, data.user))) {
     return NextResponse.redirect(`${origin}/login?error=not_allowed`);
   }
 
-  const metadata = user.user_metadata as Record<string, unknown>;
-  const name =
-    (metadata.full_name as string) ?? (metadata.name as string) ?? null;
-  const image = (metadata.avatar_url as string) ?? null;
-
-  await linkSupabaseUser({ supabaseUserId: user.id, email: email!, name, image });
-
   return NextResponse.redirect(`${origin}${next}`);
-}
-
-/**
- * Supabase のユーザーと Car Care の users レコードを対応づける。
- *
- * users.id は車両・給油・メンテナンスの外部キーに使われているため差し替えられない。
- * Supabase 移行前から存在するユーザーは supabase_user_id が NULL のままなので、
- * 初回ログイン時にメールアドレスで見つけて紐付ける（＝既存データがそのまま引き継がれる）。
- */
-async function linkSupabaseUser(params: {
-  supabaseUserId: string;
-  email: string;
-  name: string | null;
-  image: string | null;
-}): Promise<void> {
-  const { supabaseUserId, email, name, image } = params;
-
-  const linked = await prisma.user.findUnique({ where: { supabaseUserId } });
-  if (linked) {
-    await prisma.user.update({
-      where: { id: linked.id },
-      data: { email, name, image },
-    });
-    return;
-  }
-
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    await prisma.user.update({
-      where: { id: existing.id },
-      data: { supabaseUserId, name, image },
-    });
-    return;
-  }
-
-  await prisma.user.create({
-    data: { supabaseUserId, email, name, image },
-  });
 }

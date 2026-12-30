@@ -23,12 +23,8 @@ const DEFAULT_ACCESS_API_URL = "https://admin.gucchii.com";
  * 再発行で古いトークンは即失効するため、401 ならキャッシュを捨てて読み直し、1 回だけ再試行する。
  * トークンの値はログへ出さない。
  */
-async function post(
-  baseUrl: string,
-  token: string,
-  body: Parameters<AccessFetcher>[0],
-): Promise<Response> {
-  return fetch(`${baseUrl.replace(/\/+$/, "")}/api/access/v1/decision`, {
+async function post(url: string, token: string, body: unknown): Promise<Response> {
+  return fetch(url, {
     method: "POST",
     headers: {
       authorization: `Bearer ${token}`,
@@ -41,17 +37,27 @@ async function post(
   });
 }
 
-const fetcher: AccessFetcher = async (body) => {
-  const baseUrl = process.env.ACCESS_API_URL || DEFAULT_ACCESS_API_URL;
+/** StatusHub のオリジン。共通ログイン（src/lib/sso）の入口も同じ。 */
+export function accessApiBaseUrl(): string {
+  return (process.env.ACCESS_API_URL || DEFAULT_ACCESS_API_URL).replace(/\/+$/, "");
+}
+
+/** アプリ別トークンを付けて StatusHub へ POST する。 */
+export async function fetchWithAppToken(url: string, body: unknown): Promise<Response> {
   const token = await getSharedToken(TOKEN_NAME);
   if (!token) throw new Error(`${TOKEN_NAME} が未設定`);
 
-  let response = await post(baseUrl, token, body);
+  let response = await post(url, token, body);
   if (response.status === 401) {
     forgetSharedToken(TOKEN_NAME);
     const renewed = await getSharedToken(TOKEN_NAME);
-    if (renewed && renewed !== token) response = await post(baseUrl, renewed, body);
+    if (renewed && renewed !== token) response = await post(url, renewed, body);
   }
+  return response;
+}
+
+const fetcher: AccessFetcher = async (body) => {
+  const response = await fetchWithAppToken(`${accessApiBaseUrl()}/api/access/v1/decision`, body);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return parseAccessResponse(await response.json(), body.subject !== undefined);
 };

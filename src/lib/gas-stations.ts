@@ -169,6 +169,40 @@ export function buildSelectionFromKnownStation(
   };
 }
 
+/**
+ * 給油入力の地図で、選択中のピンの位置を借りる登録店舗。
+ * 地図IDがある店舗は名前を直しても同じ店舗の改名として保存されるのでそのまま。
+ * 地図IDが無い店舗は名前で保存先が決まるため、名前を直したら直した名前の店舗にする。
+ */
+export function findPinStation(
+  selected: KnownGasStation | undefined,
+  selectedOsmId: string | null,
+  registrationName: string,
+  knownStations: KnownGasStation[],
+  brands: GasStationBrandRecord[],
+): KnownGasStation | undefined {
+  if (selectedOsmId) {
+    return selected;
+  }
+
+  if (selected) {
+    const { brandSelect, customBrand, storeName } =
+      buildSelectionFromKnownStation(selected, brands);
+    const selectedName = composeGasStationRegistrationName(
+      brandSelect === OTHER_GAS_STATION_BRAND_NAME ? customBrand : brandSelect,
+      storeName,
+    );
+
+    if (selectedName === registrationName) {
+      return selected;
+    }
+  }
+
+  return knownStations.find(
+    (station) => station.registeredName === registrationName,
+  );
+}
+
 export function buildStationSelectionFromMap(
   mapName: string,
   matchedBrand: string,
