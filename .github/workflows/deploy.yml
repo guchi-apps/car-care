@@ -261,6 +261,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ env.ANTHROPIC_API_KEY }}
           SHARED_TOKEN_API_SECRET: ${{ env.SHARED_TOKEN_API_SECRET }}
           ISSUE_DECK_URL: ${{ env.ISSUE_DECK_URL }}
+          # 共通ログイン（docs/sso.md）の切り替え。秘密ではないためrepository variableを直接読む。
+          # 未設定・"1" 以外は旧ログイン
+          SSO_ENABLED: ${{ vars.SSO_ENABLED }}
         run: |
           set -euo pipefail
           # gateは標準入力を1行1変数（KEY=VALUE）で受けるため、改行を含む値は送れない。
@@ -292,6 +295,7 @@ jobs:
             printf '%s\n' "ISSUE_DECK_URL=${ISSUE_DECK_URL:-}"
             printf '%s\n' "AIDE_DATA_USER_EMAIL=${AIDE_DATA_USER_EMAIL:-}"
             printf '%s\n' "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}"
+            printf '%s\n' "SSO_ENABLED=${SSO_ENABLED:-0}"
           } | ssh -p "${SSH_PORT}" "${USERNAME}@${HOST}" env
 
       - name: Deploy and restart

@@ -12,7 +12,13 @@
 
 export type AccessSubject = { sub: string; email: string; emailVerified: boolean };
 
-export type AccessDecision = { allowed: boolean; permissions: string[]; reason?: string };
+export type AccessDecision = {
+  allowed: boolean;
+  permissions: string[];
+  reason?: string;
+  /** 全アプリからログアウトした時刻（秒）。これ以前に作ったセッションは破棄する */
+  sessionsInvalidBefore?: number | null;
+};
 
 export type AccessResponse = {
   appVersion: number;
@@ -52,6 +58,9 @@ export function parseAccessResponse(payload: unknown, expectDecision: boolean): 
       permissions: d.allowed ? permissions : [],
       reason: typeof d.reason === "string" ? d.reason : undefined,
     };
+    if (typeof d.sessionsInvalidBefore === "number") {
+      decision.sessionsInvalidBefore = d.sessionsInvalidBefore;
+    }
   }
   return { appVersion: p.appVersion, ttlSeconds: p.ttlSeconds, maxStaleSeconds: p.maxStaleSeconds, decision };
 }

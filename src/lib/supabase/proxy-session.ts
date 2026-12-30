@@ -1,9 +1,18 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isUserAllowed } from "@/lib/access/client";
+import { decideAccess, toAccessSubject } from "@/lib/access/client";
 import { SUPABASE_USER_ID_HEADER } from "@/lib/auth-header";
 import { getRequestOrigin, safeNextPath } from "@/lib/request-origin";
+import {
+  isSessionCutOff,
+  isSsoEnabled,
+  sessionStartedAt,
+  shouldAutoStartSso,
+  SSO_SIGNED_OUT_COOKIE,
+  SSO_SIGNED_OUT_MAX_AGE,
+} from "@/lib/sso/flow";
+import { signOutThisApp } from "@/lib/supabase/sign-out";
 
 // /api/app-version はデプロイのヘルスチェック（127.0.0.1）が未ログインで叩くため公開する。
 // Supabase Auth へ届かないときの 503 にも巻き込まれない。返すのはバージョンとコミット SHA のみ。
@@ -13,6 +22,7 @@ const publicPaths = [
   "/login",
   "/auth/signin",
   "/auth/callback",
+  "/auth/sso",
   "/auth/signout",
   "/api/app-version",
   "/api/aide-data",
@@ -74,10 +84,24 @@ export async function updateSession(request: NextRequest) {
   // ここで null にしておかないと、下の「/login をログイン済みユーザーが開いたら戻す」判定が
   // 生の Supabase ユーザーだけを見て、保護ページとの間で往復しかねない。
   // 判定は 30 秒キャッシュされ、StatusHub へ届かないときは 5 分まで直前の値、超えたら拒否になる。
-  const user =
-    authenticatedUser && !authUnreachable && (await isUserAllowed(authenticatedUser))
-      ? authenticatedUser
+  const decision =
+    authenticatedUser && !authUnreachable
+      ? await decideAccess(toAccessSubject(authenticatedUser))
       : null;
+  let user = decision?.allowed ? authenticatedUser : null;
+
+  // 全アプリからのログアウト以前に作ったセッションは破棄する（共通ログインを使うときだけ）。
+  // getSession() は getUser() が確かめた直後のトークンを読むためだけに使う。
+  let cutOff = false;
+  if (user && isSsoEnabled() && decision?.sessionsInvalidBefore != null) {
+    const { data } = await supabase.auth.getSession();
+    const startedAt = sessionStartedAt(data.session?.access_token ?? "");
+    if (isSessionCutOff(startedAt, decision.sessionsInvalidBefore)) {
+      await signOutThisApp(supabase);
+      user = null;
+      cutOff = true;
+    }
+  }
 
   // 検証済みのユーザー ID を後段へ渡し、ページ側が同じ検証を繰り返さずに済むようにする。
   // getUser() は毎回 Supabase へ往復するため、1 リクエストで 2 回叩くと待ち時間がそのまま倍になる。
@@ -93,6 +117,15 @@ export async function updateSession(request: NextRequest) {
     refreshedCookies.forEach(({ name, value, options }) =>
       response.cookies.set(name, value, options),
     );
+    // ログアウトさせた端末を、操作なしで入り直させない
+    if (cutOff) {
+      response.cookies.set(SSO_SIGNED_OUT_COOKIE, "1", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: SSO_SIGNED_OUT_MAX_AGE,
+      });
+    }
     return response;
   }
 
@@ -131,6 +164,23 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (!user) {
+    // 共通ログイン: このアプリのセッションが無いときだけ、操作なしで入口へ送る。
+    // セッションはあるのに許可が無い場合は送らない（往復させず、ログイン画面で止める）。
+    if (
+      isSsoEnabled() &&
+      !authenticatedUser &&
+      shouldAutoStartSso({
+        method: request.method,
+        accept: request.headers.get("accept"),
+        userAgent: request.headers.get("user-agent"),
+        signedOut: request.cookies.has(SSO_SIGNED_OUT_COOKIE),
+      })
+    ) {
+      const startUrl = new URL("/auth/signin", getRequestOrigin(request));
+      startUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+      return withRefreshedCookies(NextResponse.redirect(startUrl));
+    }
+
     const loginUrl = new URL("/login", getRequestOrigin(request));
     loginUrl.searchParams.set("callbackUrl", pathname);
     return withRefreshedCookies(NextResponse.redirect(loginUrl));

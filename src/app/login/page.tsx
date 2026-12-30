@@ -5,6 +5,8 @@ const errorMessages: Record<string, string> = {
   not_allowed:
     "許可されていないアカウントです。別の Google アカウントでお試しください。",
   auth_failed: "ログインに失敗しました。もう一度お試しください。",
+  sso_unavailable:
+    "共通ログインに接続できません。時間をおいてもう一度お試しください。",
 };
 
 type FeatureIconProps = {
