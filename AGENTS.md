@@ -72,6 +72,8 @@ npm run dev:prod-db:tunnel
 <!-- BEGIN:multi-agent-rules -->
 ## 認証（Supabase Auth）
 
+**共通ログイン（SSO。#488）を `SSO_ENABLED=1` で有効にできる。** 実装・切り戻し・検証結果は [`docs/sso.md`](./docs/sso.md)。
+
 ログインは複数アプリで共有している Supabase プロジェクトの Google 認証で行う（#27）。
 このリポジトリに NextAuth（Auth.js）・パスキー（WebAuthn）は**もう無い**。
 

@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getRequestOrigin } from "@/lib/request-origin";
+import {
+  SSO_SIGNED_OUT_COOKIE,
+  SSO_SIGNED_OUT_MAX_AGE,
+} from "@/lib/sso/flow";
 import { createClient } from "@/lib/supabase/server";
 import { signOutThisApp } from "@/lib/supabase/sign-out";
 
@@ -21,8 +25,16 @@ export async function POST(request: NextRequest) {
   }
 
   // POST のリダイレクトは 303 で返す。既定の 307 のままだとリダイレクト先へも POST される。
-  return NextResponse.redirect(
+  const response = NextResponse.redirect(
     new URL("/login", getRequestOrigin(request)),
     303,
   );
+  // 共通ログインが残っていても、直後に自動で入り直さずログイン画面で止める
+  response.cookies.set(SSO_SIGNED_OUT_COOKIE, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SSO_SIGNED_OUT_MAX_AGE,
+  });
+  return response;
 }
