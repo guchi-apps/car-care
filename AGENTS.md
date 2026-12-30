@@ -235,7 +235,8 @@ AIDE 経由で Zaim の Web 版（my.zaim.net）の入力画面から行う。
   登録した記録は `zaim_money_id`）。送り直しても Asset Manager 側が `externalId` で弾く
 - **給油量は品名ではなく `usage` で渡す。** 品名に混ぜると Asset Manager の分類履歴のキーが
   毎回変わり、一度決めた内訳が二度と当たらなくなる
-- **Asset Manager の認証値は issue-deck の共有トークン `ASSET_MANAGER_ZAIM_SYNC_SECRET` から実行時に取る**
+- **Asset Manager の認証値は issue-deck の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET`（レシート取り込み専用。#496）
+  から実行時に取る。** 取れないか 401 のときは従来の `ASSET_MANAGER_ZAIM_SYNC_SECRET` で送る（受け口の本番反映を確かめたら外す）
   （`src/lib/shared-token.ts`。10 分キャッシュ・失敗時は直前の値・無ければ `ASSET_MANAGER_IMPORT_SECRET`）。
   **`ASSET_MANAGER_IMPORT_SECRET` は本番へ配らない（#261）。** 共有トークン API を持たないローカル開発のためだけの
   逃げ道で、マニフェスト・`deploy.yml` に戻さない（戻すと 1Password と共有トークンの二重管理に戻る）。
