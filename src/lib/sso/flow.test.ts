@@ -9,6 +9,8 @@ import {
   parsePendingLogin,
   sessionStartedAt,
   shouldAutoStartSso,
+  ssoPendingCookieName,
+  stalePendingCookieNames,
 } from "./flow";
 
 test("認可URLは S256 の challenge を持ち、検証値は載せない", () => {
@@ -70,4 +72,10 @@ test("全アプリからのログアウト以前に作ったセッションだ�
   // 作った時刻が読めないときは通さない
   assert.equal(isSessionCutOff(sessionStartedAt(token({})), 1), true);
   assert.equal(sessionStartedAt("broken"), null);
+});
+
+test("開始の Cookie は上限を超える分を古い順に消す", () => {
+  const names = ["a", "b", "c", "d", "e", "f"].map(ssoPendingCookieName);
+  assert.deepEqual(stalePendingCookieNames(["other", ...names]), names.slice(0, 2));
+  assert.deepEqual(stalePendingCookieNames(names.slice(0, 4)), []);
 });

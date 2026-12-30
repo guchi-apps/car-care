@@ -6,8 +6,25 @@ import { createHash, randomBytes } from "node:crypto";
 
 export const SSO_APP_ID = "car-care";
 export const SSO_CALLBACK_PATH = "/auth/sso/callback";
-/** 認可を始めたブラウザに state・PKCE の検証値・戻り先を持たせる Cookie */
-export const SSO_PENDING_COOKIE = "car-care-sso-pending";
+/**
+ * 認可を始めたブラウザに state・PKCE の検証値・戻り先を持たせる Cookie の接頭辞。
+ * 1件にまとめると、複数タブで同時に始めたとき後の開始が先の値を上書きするため、state ごとに分ける
+ */
+const SSO_PENDING_COOKIE_PREFIX = "car-care-sso-pending.";
+/** /auth/signin でも古い Cookie を数えて消せるように、/auth/sso ではなく /auth にする */
+export const SSO_PENDING_COOKIE_PATH = "/auth";
+/** 同時に持つ開始の上限。Cookie ヘッダーが膨らみ続けないようにする */
+const SSO_PENDING_LIMIT = 5;
+
+export function ssoPendingCookieName(state: string): string {
+  return `${SSO_PENDING_COOKIE_PREFIX}${state}`;
+}
+
+/** 新しい1件を足す前に消す Cookie 名。ブラウザは同じパスの Cookie を古い順に送る */
+export function stalePendingCookieNames(cookieNames: string[]): string[] {
+  const pending = cookieNames.filter((name) => name.startsWith(SSO_PENDING_COOKIE_PREFIX));
+  return pending.slice(0, Math.max(0, pending.length - (SSO_PENDING_LIMIT - 1)));
+}
 /** ログアウト後、本人がログインを押すまで自動の共通ログインを止める Cookie */
 export const SSO_SIGNED_OUT_COOKIE = "car-care-signed-out";
 export const SSO_SIGNED_OUT_MAX_AGE = 400 * 24 * 60 * 60;

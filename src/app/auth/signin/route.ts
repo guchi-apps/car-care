@@ -8,8 +8,10 @@ import {
   createPendingLogin,
   isSsoEnabled,
   SSO_CALLBACK_PATH,
-  SSO_PENDING_COOKIE,
+  SSO_PENDING_COOKIE_PATH,
   SSO_SIGNED_OUT_COOKIE,
+  ssoPendingCookieName,
+  stalePendingCookieNames,
 } from "@/lib/sso/flow";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,7 +30,10 @@ export async function GET(request: NextRequest) {
   const native = request.nextUrl.searchParams.get("native") === "1";
 
   // iOSアプリは認証シートが Cookie を引き継がないため、共通ログインを使わず今の方式を続ける
-  if (isSsoEnabled() && !native) return startSso(origin, next);
+  if (isSsoEnabled() && !native) {
+    const cookieNames = request.cookies.getAll().map((cookie) => cookie.name);
+    return startSso(origin, next, stalePendingCookieNames(cookieNames));
+  }
 
   const supabase = await createClient();
 
@@ -58,7 +63,11 @@ function withSignInStarted(response: NextResponse): NextResponse {
   return response;
 }
 
-async function startSso(origin: string, next: string): Promise<NextResponse> {
+async function startSso(
+  origin: string,
+  next: string,
+  staleCookies: string[],
+): Promise<NextResponse> {
   // StatusHub が止まっていると、送った先がブラウザの接続エラーになる。先に届くことを確かめ、
   // 届かなければ再試行できるログイン画面で止める
   if (!(await sendAccessHeartbeat())) {
@@ -73,11 +82,14 @@ async function startSso(origin: string, next: string): Promise<NextResponse> {
       pending,
     }),
   );
-  response.cookies.set(SSO_PENDING_COOKIE, JSON.stringify(pending), {
+  for (const name of staleCookies) {
+    response.cookies.set(name, "", { path: SSO_PENDING_COOKIE_PATH, maxAge: 0 });
+  }
+  response.cookies.set(ssoPendingCookieName(pending.state), JSON.stringify(pending), {
     httpOnly: true,
     sameSite: "lax",
     secure: origin.startsWith("https:"),
-    path: "/auth/sso",
+    path: SSO_PENDING_COOKIE_PATH,
     maxAge: 600,
   });
   return withSignInStarted(response);

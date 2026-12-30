@@ -99,7 +99,7 @@ npm run dev:prod-db:tunnel
   `build` ジョブの env にも必要で、CI（`ci.yml`）にもダミー値が要る。値が無いとビルドが通らない
 - **`users.id` は Supabase の UUID ではない。** 車両・給油・メンテの外部キーが cuid の `users.id` を
   指しているため差し替えられない。Supabase のユーザー ID は `users.supabase_user_id` に持ち、
-  移行前から居るユーザーは初回ログイン時にメールアドレスで紐付ける（`src/app/auth/callback/route.ts`）
+  移行前から居るユーザーは初回ログイン時にメールアドレスで紐付ける（`src/lib/auth/complete-login.ts`。旧ログインと共通ログインで共通）
 - **`supabase.auth.signOut()` を直接呼ばない。`signOutThisApp()`（`src/lib/supabase/sign-out.ts`）を通す。**
   引数なしの `signOut()` は scope が `global` で、共有 Supabase を使う他アプリ・他端末の refresh token まで
   失効させる。このアプリのセッションだけを捨てるので `local` を明示している（#169）。直接呼ぶ箇所が

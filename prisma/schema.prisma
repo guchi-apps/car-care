@@ -12,7 +12,7 @@ datasource db {
 // ログインは Supabase Auth（Google）が担う。users.id は車両・給油・メンテナンスの外部キーに
 // 使われているため差し替えられないので、Supabase 側のユーザー ID は supabase_user_id に持つ。
 // Supabase 移行前から存在するユーザーは NULL で、初回ログイン時にメールアドレスで紐付ける
-// （src/app/auth/callback/route.ts）。
+// （src/lib/auth/complete-login.ts）。
 //
 // accounts / sessions / verification_tokens / authenticators と users.email_verified は
 // 旧 NextAuth（Auth.js）が使っていた列・テーブル。移行の切り戻し余地を残すため今回は残す。
