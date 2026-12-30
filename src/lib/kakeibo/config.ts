@@ -26,24 +26,44 @@ export const DEFAULT_ASSET_MANAGER_URL = "http://127.0.0.1:3102";
 export type AssetManagerEndpoint = {
   /** 末尾のスラッシュを落とした URL。 */
   baseUrl: string;
-  /** Asset Manager 側の ZAIM_SYNC_SECRET と同じ値。 */
+  /** 取り込み口の Bearer。 */
   secret: string;
+  /** `secret` が従来の値か。false ならレシート取り込み専用の値。 */
+  isLegacy: boolean;
 };
 
-/** issue-deck の共有トークン名。Asset Manager 側の ZAIM_SYNC_SECRET と同じ値（#212）。 */
-export const ASSET_MANAGER_SHARED_TOKEN_NAME = "ASSET_MANAGER_ZAIM_SYNC_SECRET";
+/**
+ * レシート取り込み専用の共有トークン名（#496）。Asset Manager 側では
+ * `POST /api/receipts/import` だけが通る（asset-manager の `docs/automation-auth.md`）。
+ */
+export const ASSET_MANAGER_IMPORT_TOKEN_NAME =
+  "ASSET_MANAGER_CAR_CARE_IMPORT_SECRET";
+
+/** 従来の値の共有トークン名。Asset Manager 側の ZAIM_SYNC_SECRET と同じ値（#212）。 */
+export const ASSET_MANAGER_LEGACY_TOKEN_NAME = "ASSET_MANAGER_ZAIM_SYNC_SECRET";
 
 /**
- * 共有トークンを優先し、取得できなければ環境変数 ASSET_MANAGER_IMPORT_SECRET へ
- * フォールバックする。**環境変数は共有トークン API を持たないローカル開発のためだけに残している。**
- * 本番へは配らない（#261）ため、本番で共有トークンが取れなければ null になり、家計簿連携の
- * UI も出なくなる（`isKakeiboAvailableFor`）。取れているかは、issue-deck の設定画面で
- * 利用元に car-care が出ているかで確認できる。
+ * 従来の値。共有トークンを優先し、取得できなければ環境変数 ASSET_MANAGER_IMPORT_SECRET へ
+ * フォールバックする。**環境変数は共有トークン API を持たないローカル開発のためだけに残している**
+ * （本番へは配らない。#261）。
+ *
+ * 専用の値を受け付ける Asset Manager が本番へ反映されるまでの併用なので、反映を確かめたら外す。
+ */
+export async function getLegacyAssetManagerSecret(): Promise<string | null> {
+  return (
+    (await getSharedToken(ASSET_MANAGER_LEGACY_TOKEN_NAME)) ??
+    (process.env.ASSET_MANAGER_IMPORT_SECRET?.trim() || null)
+  );
+}
+
+/**
+ * 専用の値を優先し、取得できなければ従来の値を使う。本番でどちらも取れなければ null になり、
+ * 家計簿連携の UI も出なくなる（`isKakeiboAvailableFor`）。取れているかは、issue-deck の
+ * 設定画面で利用元に car-care が出ているかで確認できる。
  */
 export async function getAssetManagerEndpoint(): Promise<AssetManagerEndpoint | null> {
-  const secret =
-    (await getSharedToken(ASSET_MANAGER_SHARED_TOKEN_NAME)) ??
-    process.env.ASSET_MANAGER_IMPORT_SECRET?.trim();
+  const dedicated = await getSharedToken(ASSET_MANAGER_IMPORT_TOKEN_NAME);
+  const secret = dedicated ?? (await getLegacyAssetManagerSecret());
 
   if (!secret) {
     return null;
@@ -52,7 +72,11 @@ export async function getAssetManagerEndpoint(): Promise<AssetManagerEndpoint | 
   const baseUrl =
     process.env.ASSET_MANAGER_URL?.trim() || DEFAULT_ASSET_MANAGER_URL;
 
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), secret };
+  return {
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    secret,
+    isLegacy: dedicated === null,
+  };
 }
 
 /**

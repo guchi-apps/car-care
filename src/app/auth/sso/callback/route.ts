@@ -7,7 +7,8 @@ import {
   isSsoEnabled,
   parsePendingLogin,
   SSO_CALLBACK_PATH,
-  SSO_PENDING_COOKIE,
+  SSO_PENDING_COOKIE_PATH,
+  ssoPendingCookieName,
 } from "@/lib/sso/flow";
 import { createClient } from "@/lib/supabase/server";
 import { signOutThisApp } from "@/lib/supabase/sign-out";
@@ -18,16 +19,19 @@ import { signOutThisApp } from "@/lib/supabase/sign-out";
  */
 export async function GET(request: NextRequest) {
   const origin = getRequestOrigin(request);
-  const pending = parsePendingLogin(
-    request.cookies.get(SSO_PENDING_COOKIE)?.value,
-  );
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
+  const cookieName = state ? ssoPendingCookieName(state) : null;
+  const pending = parsePendingLogin(
+    cookieName ? request.cookies.get(cookieName)?.value : undefined,
+  );
 
   function finish(path: string) {
     const response = NextResponse.redirect(`${origin}${path}`);
-    // state と検証値は1回限り
-    response.cookies.set(SSO_PENDING_COOKIE, "", { path: "/auth/sso", maxAge: 0 });
+    // state と検証値は1回限り。消すのはこの state の分だけで、他のタブの開始は残す
+    if (cookieName && pending) {
+      response.cookies.set(cookieName, "", { path: SSO_PENDING_COOKIE_PATH, maxAge: 0 });
+    }
     return response;
   }
   const failed = () => finish("/login?error=auth_failed");

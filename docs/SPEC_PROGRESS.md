@@ -78,7 +78,7 @@
 | 要件 | 状態 | 備考 |
 |------|------|------|
 | Google ログイン | ✅ | Supabase Auth 経由（#27）。`/auth/signin` → Google → `/auth/callback` |
-| 許可外 Google アカウントの拒否 | ✅ | StatusHub の判定API（#237。旧 `ALLOWED_GOOGLE_EMAILS` は参照しない）。ログイン済みの利用者にも毎リクエスト（30 秒キャッシュ）で効く。拒否時は users を作らず、このアプリのセッションも破棄（#27）。破棄は `local` scope で他アプリのセッションは失効させない（#169） |
+| 許可外 Google アカウントの拒否 | ✅ | StatusHub の判定API（#237）。ログイン済みの利用者にも毎リクエスト（30 秒キャッシュ）で効く。拒否時は users を作らず、このアプリのセッションも破棄（#27）。破棄は `local` scope で他アプリのセッションは失効させない（#169） |
 | パスキー登録 → 2回目以降顔認証ログイン | 🚫 | Supabase Auth 移行に伴い廃止（#27） |
 | 共通ログイン（SSO） | ⚠️ | 実装済みで既定は無効（`SSO_ENABLED=1` で有効。#488）。実際の Google と実機では未確認。[`sso.md`](./sso.md) |
 | 未ログイン時の認証ガード | ✅ | `src/proxy.ts`（Next.js 16 で `middleware.ts` から改称） |
@@ -159,7 +159,7 @@
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase Auth（開発用プロジェクト） | 本番用とは別プロジェクト（#27）。`service_role` キーは使わない |
 | `ACCESS_API_URL` | StatusHub 判定APIの宛先 | 任意。未設定は本番の StatusHub。トークンは issue-deck の共有トークン `CAR_CARE_ACCESS_APP_TOKEN`（#237） |
 | `ASSET_MANAGER_IMPORT_SECRET` | Asset Manager の取り込み口の認証 | Asset Manager 側の `ZAIM_SYNC_SECRET` と同じ値。共有トークンが取れないときだけ使う。**ローカル開発専用**で本番へは配らない（#261） |
-| `SHARED_TOKEN_API_SECRET` / `ISSUE_DECK_URL` | issue-deck の共有トークン API（#212） | 両方そろうと、`ASSET_MANAGER_IMPORT_SECRET` より共有トークン `ASSET_MANAGER_ZAIM_SYNC_SECRET` を優先する。任意 |
+| `SHARED_TOKEN_API_SECRET` / `ISSUE_DECK_URL` | issue-deck の共有トークン API（#212） | 両方そろうと、`ASSET_MANAGER_IMPORT_SECRET` より共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET`（併用中の従来の値は `ASSET_MANAGER_ZAIM_SYNC_SECRET`）を優先する。任意 |
 | `ASSET_MANAGER_URL` | 送信先 | 任意。未設定なら `http://127.0.0.1:3102`。ローカルで確認するときは指定する（#141） |
 | `ZAIM_ALLOWED_EMAILS` | 家計簿連携を使ってよい Google アカウント | カンマ区切り。**未設定なら誰も使えない**（#26） |
 
@@ -169,14 +169,13 @@
 |------|------|
 | `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_HOST`, `DB_PORT` | DB 認証・接続先（ローカルから本番 DB 確認する場合は `.env.op` も使用） |
 | `SSH_HOST`, `SSH_USER`, `SSH_PORT` | 本番 DB SSH トンネル |
-| `ALLOWED_GOOGLE_EMAILS` (`allowed-google-emails`) | **旧**ログイン許可リスト。#237 でコードから参照しなくなった（旧設定の整理は移行検証後） |
 | `AUTH_URL` | 公開 URL（アプリからは参照しない。Supabase の Redirect URLs 登録・Apache VirtualHost 生成で使う） |
 | `MIGRATE_DB_USER`, `MIGRATE_DB_PASSWORD` | マイグレーション専用 DB ユーザー（`ALTER` 権限あり。organization の共通値。未設定なら通常ユーザーへフォールバック） |
 | `TARGET_DIR` (`target-dir`) | VPS デプロイ先パス |
 | `PORT` (`port`) | 待受ポート |
 | `ZAIM_ALLOWED_EMAILS` (`zaim-allowed-emails`) | 家計簿連携を使ってよい Google アカウント（#26） |
 | `AIDE_DATA_USER_EMAIL` (`zaim-allowed-emails`) | 秘書向け読み取り API が返すデータの持ち主。ちょうど 1 件でなければ何も返さない（#368） |
-| `SHARED_TOKEN_API_SECRET` (`op://apps/issue-deck/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。Asset Manager の取り込み口の認証値は共有トークン `ASSET_MANAGER_ZAIM_SYNC_SECRET` だけから読み、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
+| `SHARED_TOKEN_API_SECRET` (`op://apps/issue-deck/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。Asset Manager の取り込み口の認証値はレシート取り込み専用の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` から読み（取れないか 401 のときは従来の `ASSET_MANAGER_ZAIM_SYNC_SECRET`。#496）、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
 
 ---
 
@@ -238,6 +237,8 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 
 | 日付 | 内容 |
 |------|------|
+| 2026-12-30 | 使っていないログイン許可の環境変数の配布をやめた。VPS の `.env` に残る値はデプロイ時に空で上書きする（#499） |
+| 2026-12-30 | 家計簿連携の Asset Manager への取り込みを、この用途だけの共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` で呼ぶようにした。受け口の本番反映までは、401 のとき従来の値で送り直す（#496） |
 | 2026-12-30 | 共通ログイン（SSO）へつなぐ実装を追加した。設定で有効にするまでは今のログインのまま（#488） |
 | 2026-12-29 | 給油入力のスタンド地図を常に表示し、登録済み店舗の一覧より上に置いた。選んだ店舗へ地図を移して店舗名を出し、登録済み店舗は検索範囲外でもピンで表示する（#341 の「選択済みでも現在地中心を保つ」は、位置が分かる店舗の選択中は店舗中心に変更）。「地図の中心を店舗として登録」した位置も給油の保存時に登録する（#482） |
 | 2026-12-24 | UIの基準に合わせ、装飾（左の色付き線・全大文字・グラデーション・点滅）と重複した説明文を整理し、区切り記号の羅列を行・列に分け、用語を「総走行距離」「Asset Manager」「メンテナンス」にそろえた（#473） |
@@ -307,7 +308,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 | 2026-09-06 | 給油記録の家計簿登録を、Zaim API での直接登録から Asset Manager 経由へ切り替えた。Zaim API で作った明細は Zaim アプリの「置き換え」候補に並ばず、カード明細で置き換えられないため（asset-manager#300）。car-care は `POST /api/receipts/import` へ送るだけにし、Zaim への登録は Asset Manager（AIDE 経由の Zaim Web 版）が行う。Zaim の OAuth 連携・カテゴリ選択と `ZAIM_CONSUMER_*` / `ZAIM_TOKEN_ENCRYPTION_KEY` を廃止し、`fuel_logs.asset_manager_receipt_id` を追加（#141） |
 | 2026-08-25 | ログイン通知の送信先を全アプリ共通の1チャンネルへ変更。Webhook URL を organization secret `SIGNALY_LOGIN_WEBHOOK_URL` から受け取る形にし（環境変数を `SIGNALY_WEBHOOK_LOGIN_URL` から改名）、通知のペイロードへ送信元を表す `source: "car-care"` を追加（#119） |
 | 2026-08-19 | 給油記録を家計簿アプリ Zaim の支出として自動登録できるようにした。Zaim API（OAuth 1.0a）の連携情報を `zaim_connections` にユーザーごとに保持し、アクセストークンは `ZAIM_TOKEN_ENCRYPTION_KEY` で暗号化して保存。`ZAIM_ALLOWED_EMAILS` に載せたアカウントにだけ機能を出す。給油履歴からの手動登録と、`fuel_logs.zaim_money_id` による二重登録防止つき（#26） |
-| 2026-08-17 | ログインを NextAuth（Auth.js）から Supabase Auth の Google 認証へ移行。`users.supabase_user_id` を追加し既存ユーザーをメールアドレスで紐付け。`ALLOWED_GOOGLE_EMAILS` による許可ユーザー判定を追加。パスキー（WebAuthn）ログインを廃止。`middleware.ts` を `proxy.ts` へ改称（#27） |
+| 2026-08-17 | ログインを NextAuth（Auth.js）から Supabase Auth の Google 認証へ移行。`users.supabase_user_id` を追加し既存ユーザーをメールアドレスで紐付け。許可メールアドレスの環境変数による許可ユーザー判定を追加。パスキー（WebAuthn）ログインを廃止。`middleware.ts` を `proxy.ts` へ改称（#27） |
 | 2026-07-07 | ローカル開発を 1Password 不要に変更。DB・AUTH_SECRET・Signaly ログイン通知も `.env.local` で管理し、`scripts/with-local-env.sh` を新設（本番 DB 確認は引き続き `.env.op` / 1Password を使用）（#21） |
 | 2026-07-07 | Google OAuth を本番・開発で別クライアントに分離。開発用 Client ID/Secret は 1Password ではなく `.env.local`（`.env.local.example` 追加）で管理（#21） |
 | 2026-07-07 | Google ログインのみのため許可メールアドレス制限（`ALLOWED_EMAIL`）を廃止 |

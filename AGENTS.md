@@ -99,13 +99,13 @@ npm run dev:prod-db:tunnel
   `build` ジョブの env にも必要で、CI（`ci.yml`）にもダミー値が要る。値が無いとビルドが通らない
 - **`users.id` は Supabase の UUID ではない。** 車両・給油・メンテの外部キーが cuid の `users.id` を
   指しているため差し替えられない。Supabase のユーザー ID は `users.supabase_user_id` に持ち、
-  移行前から居るユーザーは初回ログイン時にメールアドレスで紐付ける（`src/app/auth/callback/route.ts`）
+  移行前から居るユーザーは初回ログイン時にメールアドレスで紐付ける（`src/lib/auth/complete-login.ts`。旧ログインと共通ログインで共通）
 - **`supabase.auth.signOut()` を直接呼ばない。`signOutThisApp()`（`src/lib/supabase/sign-out.ts`）を通す。**
   引数なしの `signOut()` は scope が `global` で、共有 Supabase を使う他アプリ・他端末の refresh token まで
   失効させる。このアプリのセッションだけを捨てるので `local` を明示している（#169）。直接呼ぶ箇所が
   残っていると `npm test` が落ちる。アカウントごと削除する操作を将来作るときだけ、全セッションを
   終了する意図をコメントで明示して `global` を使う
-- **ログイン許可は StatusHub の判定APIで決める（#237）。旧 `ALLOWED_GOOGLE_EMAILS` を判定にもフォールバックにも使わない。**
+- **ログイン許可は StatusHub の判定APIで決める（#237）。環境変数の許可リストは判定にもフォールバックにも持たない。**
   フォールバックすると、StatusHub で取り消した利用者が通ってしまう。判定は `proxy-session.ts` が毎リクエスト
   （30 秒キャッシュ）で行い、ログイン済みの利用者にも取り消しが効く。StatusHub へ届かないときは直前の判定を
   5 分まで使い、超過・未判定は拒否。トークンは issue-deck の共有トークン `CAR_CARE_ACCESS_APP_TOKEN`
@@ -235,7 +235,8 @@ AIDE 経由で Zaim の Web 版（my.zaim.net）の入力画面から行う。
   登録した記録は `zaim_money_id`）。送り直しても Asset Manager 側が `externalId` で弾く
 - **給油量は品名ではなく `usage` で渡す。** 品名に混ぜると Asset Manager の分類履歴のキーが
   毎回変わり、一度決めた内訳が二度と当たらなくなる
-- **Asset Manager の認証値は issue-deck の共有トークン `ASSET_MANAGER_ZAIM_SYNC_SECRET` から実行時に取る**
+- **Asset Manager の認証値は issue-deck の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET`（レシート取り込み専用。#496）
+  から実行時に取る。** 取れないか 401 のときは従来の `ASSET_MANAGER_ZAIM_SYNC_SECRET` で送る（受け口の本番反映を確かめたら外す）
   （`src/lib/shared-token.ts`。10 分キャッシュ・失敗時は直前の値・無ければ `ASSET_MANAGER_IMPORT_SECRET`）。
   **`ASSET_MANAGER_IMPORT_SECRET` は本番へ配らない（#261）。** 共有トークン API を持たないローカル開発のためだけの
   逃げ道で、マニフェスト・`deploy.yml` に戻さない（戻すと 1Password と共有トークンの二重管理に戻る）。

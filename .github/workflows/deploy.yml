@@ -103,7 +103,6 @@ jobs:
       DB_NAME: ${{ secrets.DB_NAME }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_PROJECT_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-      ALLOWED_GOOGLE_EMAILS: ${{ secrets.ALLOWED_GOOGLE_EMAILS }}
       ZAIM_ALLOWED_EMAILS: ${{ secrets.ZAIM_ALLOWED_EMAILS }}
       AIDE_DATA_USER_EMAIL: ${{ secrets.AIDE_DATA_USER_EMAIL }}
       SHARED_TOKEN_API_SECRET: ${{ secrets.SHARED_TOKEN_API_SECRET }}
@@ -199,7 +198,6 @@ jobs:
       MIGRATE_DB_PASSWORD: ${{ secrets.SHARED_DB_MIGRATE_PASSWORD }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_PROJECT_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-      ALLOWED_GOOGLE_EMAILS: ${{ secrets.ALLOWED_GOOGLE_EMAILS }}
       ZAIM_ALLOWED_EMAILS: ${{ secrets.ZAIM_ALLOWED_EMAILS }}
       AIDE_DATA_USER_EMAIL: ${{ secrets.AIDE_DATA_USER_EMAIL }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -255,7 +253,6 @@ jobs:
           DB_NAME: ${{ env.DB_NAME }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          ALLOWED_GOOGLE_EMAILS: ${{ env.ALLOWED_GOOGLE_EMAILS }}
           ZAIM_ALLOWED_EMAILS: ${{ env.ZAIM_ALLOWED_EMAILS }}
           AIDE_DATA_USER_EMAIL: ${{ env.AIDE_DATA_USER_EMAIL }}
           ANTHROPIC_API_KEY: ${{ env.ANTHROPIC_API_KEY }}
@@ -267,7 +264,7 @@ jobs:
         run: |
           set -euo pipefail
           # gateは標準入力を1行1変数（KEY=VALUE）で受けるため、改行を含む値は送れない。
-          for name in DATABASE_URL DB_USER DB_PASSWORD DB_HOST DB_PORT DB_NAME NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ALLOWED_GOOGLE_EMAILS ZAIM_ALLOWED_EMAILS SHARED_TOKEN_API_SECRET ISSUE_DECK_URL AIDE_DATA_USER_EMAIL ANTHROPIC_API_KEY; do
+          for name in DATABASE_URL DB_USER DB_PASSWORD DB_HOST DB_PORT DB_NAME NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ZAIM_ALLOWED_EMAILS SHARED_TOKEN_API_SECRET ISSUE_DECK_URL AIDE_DATA_USER_EMAIL ANTHROPIC_API_KEY; do
             case "${!name:-}" in
               *$'\n'*) echo "::error::${name} が改行を含むためgateへ送れません"; exit 1 ;;
             esac
@@ -286,10 +283,11 @@ jobs:
             printf '%s\n' "DB_NAME=${DB_NAME:-}"
             printf '%s\n' "NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-}"
             printf '%s\n' "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}"
-            printf '%s\n' "ALLOWED_GOOGLE_EMAILS=${ALLOWED_GOOGLE_EMAILS:-}"
             # 旧 ASSET_MANAGER_IMPORT_SECRET は配らない（#261）。gateは.envを1変数ずつ更新し、送らなかった
             # 変数を消さないため、空で上書きしてVPSに残った旧値へ黙ってフォールバックしないようにする
             printf '%s\n' "ASSET_MANAGER_IMPORT_SECRET="
+            # 配布をやめた変数。同じ理由で、VPSの.envに値が残らないよう空で上書きする（#499）
+            printf '%s\n' "ALLOWED_GOOGLE_EMAILS="
             printf '%s\n' "ZAIM_ALLOWED_EMAILS=${ZAIM_ALLOWED_EMAILS:-}"
             printf '%s\n' "SHARED_TOKEN_API_SECRET=${SHARED_TOKEN_API_SECRET:-}"
             printf '%s\n' "ISSUE_DECK_URL=${ISSUE_DECK_URL:-}"

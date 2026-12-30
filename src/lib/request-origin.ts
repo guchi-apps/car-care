@@ -22,7 +22,8 @@ export function getRequestOrigin(request: NextRequest): string {
 
 /** ログイン後の戻り先として安全に使えるパスか（オープンリダイレクト対策）。 */
 export function safeNextPath(value: string | null, fallback = "/"): string {
-  if (value && value.startsWith("/") && !value.startsWith("//")) {
+  // URL の解釈では "\\" は "/" と同じで、タブ・改行は取り除かれる。"/\\host" なども別ホストになる
+  if (value && value.startsWith("/") && !/^\/[\t\n\r]*[/\\]/.test(value)) {
     return value;
   }
   return fallback;
