@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { sendPaymentImport } from "@/lib/kakeibo/client";
-import {
-  ASSET_MANAGER_IMPORT_TOKEN_NAME,
-  ASSET_MANAGER_LEGACY_TOKEN_NAME,
-} from "@/lib/kakeibo/config";
+import { ASSET_MANAGER_IMPORT_TOKEN_NAME } from "@/lib/kakeibo/config";
 import { forgetSharedToken } from "@/lib/shared-token";
 
 const originalFetch = globalThis.fetch;
@@ -30,7 +27,6 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
   process.env = { ...originalEnv };
   forgetSharedToken(ASSET_MANAGER_IMPORT_TOKEN_NAME);
-  forgetSharedToken(ASSET_MANAGER_LEGACY_TOKEN_NAME);
 });
 
 /** 共有トークンAPIと取り込み口を差し替え、取り込み口へ届いた Bearer を集める。 */
@@ -58,38 +54,38 @@ function stubFetch(tokens: Record<string, string>, accepted: string) {
   return sent;
 }
 
-const bothTokens = {
-  [ASSET_MANAGER_IMPORT_TOKEN_NAME]: "dedicated",
-  [ASSET_MANAGER_LEGACY_TOKEN_NAME]: "legacy",
-};
+const tokens = { [ASSET_MANAGER_IMPORT_TOKEN_NAME]: "dedicated" };
 
-test("専用の値が通れば、従来の値は送らない", async () => {
-  const sent = stubFetch(bothTokens, "dedicated");
+test("専用の値で送る", async () => {
+  const sent = stubFetch(tokens, "dedicated");
 
   assert.equal((await sendPaymentImport(payload)).status, "imported");
   assert.deepEqual(sent, ["dedicated"]);
 });
 
-test("専用の値が401なら、従来の値で送り直す", async () => {
-  const sent = stubFetch(bothTokens, "legacy");
-
-  assert.equal((await sendPaymentImport(payload)).status, "imported");
-  assert.deepEqual(sent, ["dedicated", "legacy"]);
-});
-
-test("専用の値が取れなければ、従来の値で送る", async () => {
-  const sent = stubFetch(
-    { [ASSET_MANAGER_LEGACY_TOKEN_NAME]: "legacy" },
-    "legacy",
-  );
-
-  assert.equal((await sendPaymentImport(payload)).status, "imported");
-  assert.deepEqual(sent, ["legacy"]);
-});
-
-test("どちらも拒否されたら unauthorized", async () => {
-  const sent = stubFetch(bothTokens, "other");
-
+test("専用の値が401なら、送り直さず unauthorized。次回は取り直す", async () => {
+  stubFetch(tokens, "reissued");
   await assert.rejects(sendPaymentImport(payload), { reason: "unauthorized" });
-  assert.deepEqual(sent, ["dedicated", "legacy"]);
+
+  const sent = stubFetch(
+    { [ASSET_MANAGER_IMPORT_TOKEN_NAME]: "reissued" },
+    "reissued",
+  );
+  assert.equal((await sendPaymentImport(payload)).status, "imported");
+  assert.deepEqual(sent, ["reissued"]);
+});
+
+test("専用の値が取れなければ、ローカル開発の環境変数で送る", async () => {
+  process.env.ASSET_MANAGER_IMPORT_SECRET = "local";
+  const sent = stubFetch({}, "local");
+
+  assert.equal((await sendPaymentImport(payload)).status, "imported");
+  assert.deepEqual(sent, ["local"]);
+});
+
+test("どちらも無ければ notConfigured で、送らない", async () => {
+  const sent = stubFetch({}, "other");
+
+  await assert.rejects(sendPaymentImport(payload), { reason: "notConfigured" });
+  assert.deepEqual(sent, []);
 });

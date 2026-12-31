@@ -1,7 +1,6 @@
 import {
   ASSET_MANAGER_IMPORT_TOKEN_NAME,
   getAssetManagerEndpoint,
-  getLegacyAssetManagerSecret,
 } from "@/lib/kakeibo/config";
 import { forgetSharedToken } from "@/lib/shared-token";
 
@@ -151,20 +150,15 @@ export async function sendPaymentImport(
     );
   }
 
-  let response = await postImport(endpoint.baseUrl, endpoint.secret, payload);
+  const response = await postImport(
+    endpoint.baseUrl,
+    endpoint.secret,
+    payload,
+  );
 
-  // 専用の値を受け付けない Asset Manager（本番反映前）へは、従来の値で送り直す（#496）。
-  // 401 は取り込み前に返るため、送り直しても二重登録にならない。
-  if (response.status === 401 && !endpoint.isLegacy) {
-    // 再発行で失効した値を握り続けないよう、次回は取り直す。
+  // 再発行で失効した値を握り続けないよう、次回は取り直す。
+  if (response.status === 401) {
     forgetSharedToken(ASSET_MANAGER_IMPORT_TOKEN_NAME);
-
-    const legacy = await getLegacyAssetManagerSecret();
-
-    if (legacy) {
-      console.warn("[kakeibo] 専用の値が拒否されたため、従来の値で送り直します");
-      response = await postImport(endpoint.baseUrl, legacy, payload);
-    }
   }
 
   const body = await readBody(response);
