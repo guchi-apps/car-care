@@ -1,6 +1,6 @@
 // Generated from scripts/sw.template.js — do not edit public/sw.js directly.
-// @version 4.17.1
-const CACHE_NAME = "car-care-v4.17.1";
+// @version 4.19.1
+const CACHE_NAME = "car-care-v4.19.1";
 
 const PRECACHE_URLS = ["/manifest.json"];
 
