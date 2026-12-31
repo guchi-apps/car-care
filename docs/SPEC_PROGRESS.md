@@ -159,7 +159,7 @@
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase Auth（開発用プロジェクト） | 本番用とは別プロジェクト（#27）。`service_role` キーは使わない |
 | `ACCESS_API_URL` | StatusHub 判定APIの宛先 | 任意。未設定は本番の StatusHub。トークンは issue-deck の共有トークン `CAR_CARE_ACCESS_APP_TOKEN`（#237） |
 | `ASSET_MANAGER_IMPORT_SECRET` | Asset Manager の取り込み口の認証 | Asset Manager 側の `ZAIM_SYNC_SECRET` と同じ値。共有トークンが取れないときだけ使う。**ローカル開発専用**で本番へは配らない（#261） |
-| `SHARED_TOKEN_API_SECRET` / `ISSUE_DECK_URL` | issue-deck の共有トークン API（#212） | 両方そろうと、`ASSET_MANAGER_IMPORT_SECRET` より共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET`（併用中の従来の値は `ASSET_MANAGER_ZAIM_SYNC_SECRET`）を優先する。任意 |
+| `SHARED_TOKEN_API_SECRET` / `ISSUE_DECK_URL` | issue-deck の共有トークン API（#212） | 両方そろうと、`ASSET_MANAGER_IMPORT_SECRET` より共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET`を優先する。任意 |
 | `ASSET_MANAGER_URL` | 送信先 | 任意。未設定なら `http://127.0.0.1:3102`。ローカルで確認するときは指定する（#141） |
 | `ZAIM_ALLOWED_EMAILS` | 家計簿連携を使ってよい Google アカウント | カンマ区切り。**未設定なら誰も使えない**（#26） |
 
@@ -175,7 +175,7 @@
 | `PORT` (`port`) | 待受ポート |
 | `ZAIM_ALLOWED_EMAILS` (`zaim-allowed-emails`) | 家計簿連携を使ってよい Google アカウント（#26） |
 | `AIDE_DATA_USER_EMAIL` (`zaim-allowed-emails`) | 秘書向け読み取り API が返すデータの持ち主。ちょうど 1 件でなければ何も返さない（#368） |
-| `SHARED_TOKEN_API_SECRET` (`op://apps/issue-deck/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。Asset Manager の取り込み口の認証値はレシート取り込み専用の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` から読み（取れないか 401 のときは従来の `ASSET_MANAGER_ZAIM_SYNC_SECRET`。#496）、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
+| `SHARED_TOKEN_API_SECRET` (`op://apps/issue-deck/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。Asset Manager の取り込み口の認証値はレシート取り込み専用の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` から読み（#496。従来の値の併用は #497 で撤去）、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
 
 ---
 
@@ -238,6 +238,7 @@ DevOps:   ecosystem.config.js, .github/workflows/ci.yml, .github/workflows/deplo
 | 日付 | 内容 |
 |------|------|
 | 2026-12-30 | 使っていないログイン許可の環境変数の配布をやめた。VPS の `.env` に残る値はデプロイ時に空で上書きする（#499） |
+| 2026-12-31 | 家計簿連携の Asset Manager への取り込みから、従来の値で送り直す経路を外した。専用の共有トークンだけで呼ぶ（ローカル開発は `ASSET_MANAGER_IMPORT_SECRET`。#497） |
 | 2026-12-30 | 家計簿連携の Asset Manager への取り込みを、この用途だけの共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` で呼ぶようにした。受け口の本番反映までは、401 のとき従来の値で送り直す（#496） |
 | 2026-12-30 | 共通ログイン（SSO）へつなぐ実装を追加した。設定で有効にするまでは今のログインのまま（#488） |
 | 2026-12-29 | 給油入力のスタンド地図を常に表示し、登録済み店舗の一覧より上に置いた。選んだ店舗へ地図を移して店舗名を出し、登録済み店舗は検索範囲外でもピンで表示する（#341 の「選択済みでも現在地中心を保つ」は、位置が分かる店舗の選択中は店舗中心に変更）。「地図の中心を店舗として登録」した位置も給油の保存時に登録する（#482） |

@@ -28,8 +28,6 @@ export type AssetManagerEndpoint = {
   baseUrl: string;
   /** 取り込み口の Bearer。 */
   secret: string;
-  /** `secret` が従来の値か。false ならレシート取り込み専用の値。 */
-  isLegacy: boolean;
 };
 
 /**
@@ -39,31 +37,18 @@ export type AssetManagerEndpoint = {
 export const ASSET_MANAGER_IMPORT_TOKEN_NAME =
   "ASSET_MANAGER_CAR_CARE_IMPORT_SECRET";
 
-/** 従来の値の共有トークン名。Asset Manager 側の ZAIM_SYNC_SECRET と同じ値（#212）。 */
-export const ASSET_MANAGER_LEGACY_TOKEN_NAME = "ASSET_MANAGER_ZAIM_SYNC_SECRET";
-
 /**
- * 従来の値。共有トークンを優先し、取得できなければ環境変数 ASSET_MANAGER_IMPORT_SECRET へ
- * フォールバックする。**環境変数は共有トークン API を持たないローカル開発のためだけに残している**
- * （本番へは配らない。#261）。
+ * 共有トークンを優先し、取得できなければ環境変数 ASSET_MANAGER_IMPORT_SECRET を使う。
+ * **環境変数は共有トークン API を持たないローカル開発のためだけに残している**（本番へは配らない。#261）。
+ * ローカルの Asset Manager へ送るので、値は向こうの ZAIM_SYNC_SECRET と合わせる。
  *
- * 専用の値を受け付ける Asset Manager が本番へ反映されるまでの併用なので、反映を確かめたら外す。
- */
-export async function getLegacyAssetManagerSecret(): Promise<string | null> {
-  return (
-    (await getSharedToken(ASSET_MANAGER_LEGACY_TOKEN_NAME)) ??
-    (process.env.ASSET_MANAGER_IMPORT_SECRET?.trim() || null)
-  );
-}
-
-/**
- * 専用の値を優先し、取得できなければ従来の値を使う。本番でどちらも取れなければ null になり、
- * 家計簿連携の UI も出なくなる（`isKakeiboAvailableFor`）。取れているかは、issue-deck の
- * 設定画面で利用元に car-care が出ているかで確認できる。
+ * 本番でトークンが取れなければ null になり、家計簿連携の UI も出なくなる（`isKakeiboAvailableFor`）。
+ * 取れているかは、issue-deck の設定画面で利用元に car-care が出ているかで確認できる。
  */
 export async function getAssetManagerEndpoint(): Promise<AssetManagerEndpoint | null> {
-  const dedicated = await getSharedToken(ASSET_MANAGER_IMPORT_TOKEN_NAME);
-  const secret = dedicated ?? (await getLegacyAssetManagerSecret());
+  const secret =
+    (await getSharedToken(ASSET_MANAGER_IMPORT_TOKEN_NAME)) ??
+    (process.env.ASSET_MANAGER_IMPORT_SECRET?.trim() || null);
 
   if (!secret) {
     return null;
@@ -75,7 +60,6 @@ export async function getAssetManagerEndpoint(): Promise<AssetManagerEndpoint | 
   return {
     baseUrl: baseUrl.replace(/\/+$/, ""),
     secret,
-    isLegacy: dedicated === null,
   };
 }
 
