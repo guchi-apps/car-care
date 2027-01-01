@@ -175,7 +175,7 @@
 | `PORT` (`port`) | 待受ポート |
 | `ZAIM_ALLOWED_EMAILS` (`zaim-allowed-emails`) | 家計簿連携を使ってよい Google アカウント（#26） |
 | `AIDE_DATA_USER_EMAIL` (`zaim-allowed-emails`) | 秘書向け読み取り API が返すデータの持ち主。ちょうど 1 件でなければ何も返さない（#368） |
-| `SHARED_TOKEN_API_SECRET` (`op://apps/issue-deck/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。Asset Manager の取り込み口の認証値はレシート取り込み専用の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` から読み（#496。従来の値の併用は #497 で撤去）、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
+| `SHARED_TOKEN_API_SECRET` (`op://apps/car-care/shared-token-api-secret`) / `ISSUE_DECK_URL`（organization variable `APP_BASE_URL`） | 共有トークンの取得（#212）。利用元 `car-care` 専用の鍵（`stk_` で始まる値。#510）。Asset Manager の取り込み口の認証値はレシート取り込み専用の共有トークン `ASSET_MANAGER_CAR_CARE_IMPORT_SECRET` から読み（#496。従来の値の併用は #497 で撤去）、旧 `ASSET_MANAGER_IMPORT_SECRET` は配らない（#261。取得できなければ家計簿連携を出さない）。利用元は issue-deck の設定画面で確認する |
 
 ---
 
